@@ -295,3 +295,41 @@ body{background:#faf8fb;color:var(--h-ink);font-family:Inter,-apple-system,Blink
 .notice-bar{background:#fff0f6;border-color:#f0d2e2;color:#8f4773}.modal{background:#fff;color:#29232f;border:1px solid #eee8f0}.modal p{color:#817b89}.cancel{color:#817b89}
 @media(min-width:700px){.app-shell{border-left:1px solid #eee8f0;border-right:1px solid #eee8f0}}
 @media(max-width:390px){.home-welcome h1{font-size:21px}.feature-tile{min-height:98px}.hero-bubbles i{width:48px;height:58px;font-size:30px}.hero-bubbles i:nth-child(2){width:55px;height:72px;font-size:36px}}
+
+
+/* Connect screen reference pass: dark, compact social discovery layout */
+.connect-screen{padding-top:12px}
+.connect-screen-head{display:flex;align-items:center;justify-content:space-between;padding:7px 2px 14px}
+.connect-screen-head .home-kicker{color:#ed78b5;font-size:10px;letter-spacing:1.8px}
+.connect-screen-head h1{font-size:25px;line-height:1.1;margin:4px 0;color:#fff;font-weight:850;letter-spacing:-.6px}
+.connect-screen-head p{font-size:11px;color:#a9a1b5;margin:0}
+.connect-screen .coin-pill{background:#2c2237;border:1px solid #53314d;color:#ffb9dc;padding:9px 13px}
+.connect-tabs{display:flex;gap:8px;overflow-x:auto;padding:0 0 15px;scrollbar-width:none}
+.connect-tabs::-webkit-scrollbar{display:none}
+.connect-tab{flex:0 0 auto;border:1px solid #3b3045;background:#211c2b;color:#c8bfd0;border-radius:18px;padding:8px 16px;font-size:11px;font-weight:750}
+.connect-tab.selected{background:linear-gradient(110deg,#a64b9e,#e45d9a);border-color:transparent;color:#fff;box-shadow:0 4px 14px #c94b8b35}
+.connect-section-line{display:flex;align-items:center;justify-content:space-between;margin:4px 1px 11px}
+.connect-section-line h2{margin:0;color:#fff;font-size:15px;font-weight:850}
+.connect-section-line span{font-size:9px;letter-spacing:1px;color:#a69aad;font-weight:800}
+.connect-people-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.connect-person{min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:13px 9px 11px;background:linear-gradient(155deg,#282133,#1e1a29);border:1px solid #3a3044;border-radius:16px;color:#fff}
+.connect-avatar{position:relative;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;border:3px solid #563d61;box-shadow:0 5px 18px #09070d70}
+.connect-avatar i{font-style:normal;font-size:43px;line-height:1}
+.connect-online-dot{position:absolute;right:1px;bottom:3px;width:12px;height:12px;border-radius:50%;background:#55d68a;border:2px solid #282133}
+.connect-person>strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:800}
+.connect-person>small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#aaa1b5;font-size:9px}
+.connect-person-action{display:flex;align-items:center;gap:4px;margin-top:3px;color:#ff9dcb;font-size:10px;font-weight:850}
+.connect-person-action b{font-size:16px;line-height:10px}
+.connect-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:25px 20px;background:#211c2b;border:1px solid #3b3045;border-radius:16px;color:#fff}
+.connect-empty-art{font-size:36px;margin-bottom:8px}
+.connect-empty strong{font-size:14px}
+.connect-empty p{max-width:260px;margin:6px 0 0;color:#aaa1b5;font-size:11px;line-height:1.5}
+.connect-promo{display:flex;align-items:center;gap:11px;margin-top:17px;padding:13px;background:linear-gradient(100deg,#492c58,#34243f);border:1px solid #69406a;border-radius:14px;color:#fff;cursor:pointer}
+.connect-promo>span{width:39px;height:39px;display:grid;place-items:center;border-radius:12px;background:#ffffff19;font-size:21px}
+.connect-promo div{display:flex;flex-direction:column;gap:3px;flex:1}
+.connect-promo strong{font-size:12px}.connect-promo small{font-size:10px;color:#c5b5ca}.connect-promo>b{font-size:22px;color:#ff9dcb}
+.connect-shortcuts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.connect-shortcuts button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 5px;background:#211c2b;border:1px solid #3b3045;border-radius:13px;color:#e9dfed}
+.connect-shortcuts span{font-size:22px}.connect-shortcuts b{font-size:9px;font-weight:750}
+.connect-screen .safe-note{color:#a49bab}
+@media(max-width:360px){.connect-avatar{width:64px;height:64px}.connect-avatar i{font-size:38px}.connect-person{padding:11px 7px}}
