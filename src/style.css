@@ -467,3 +467,7 @@ input::placeholder{opacity:1;color:#aaa6ba;font-weight:600}
   .listrow p,.meta p,.person-info p{font-size:13px}
   .small,.fine,.chat-note,.brand small{font-size:12px}
 }
+
+/* HUMSFR first-recharge offer label */
+.recharge-pack em{font-style:normal;font-size:9px;font-weight:900;letter-spacing:.45px;color:#ffe0a3;background:#79552d66;border:1px solid #b98b4d;border-radius:20px;padding:4px 7px;margin-top:3px}
+.recharge-pack:first-child{border-color:#e9a65e;background:linear-gradient(145deg,#754b3b55,#8d397c55)}
