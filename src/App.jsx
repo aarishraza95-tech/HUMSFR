@@ -64,36 +64,23 @@ export default function App() {
     const userId=session.user.id;
     const writeTyping=async isTyping=>{
       const payload=isTyping?{is_typing:true,typing_updated_at:new Date().toISOString()}:{is_typing:false};
-      const {data,error}=await supabase.from('conversation_members').update(payload).eq('conversation_id',conversationId).eq('user_id',userId).select('user_id').maybeSingle();
+      const {error}=await supabase.from('conversation_members').update(payload).eq('conversation_id',conversationId).eq('user_id',userId);
       if(error)setNotice('Typing status error: '+error.message);
-      else if(isTyping&&!data)setNotice('Typing status was not saved: membership row was not updated.');
     };
+    if(typingTimerRef.current)clearTimeout(typingTimerRef.current);
+    if(typingIdleTimerRef.current)clearTimeout(typingIdleTimerRef.current);
+    typingTimerRef.current=null;
+    typingIdleTimerRef.current=null;
     if(!value.trim()){
-      if(typingTimerRef.current)clearTimeout(typingTimerRef.current);
-      if(typingIdleTimerRef.current)clearTimeout(typingIdleTimerRef.current);
-      typingTimerRef.current=null;
-      typingIdleTimerRef.current=null;
       writeTyping(false);
       return;
     }
-    if(!typingTimerRef.current){
-      writeTyping(true);
-      const heartbeat=()=>{
-        typingTimerRef.current=setTimeout(async()=>{
-          if(!typingIdleTimerRef.current)return;
-          await writeTyping(true);
-          if(typingIdleTimerRef.current)heartbeat();
-        },2000);
-      };
-      heartbeat();
-    }
-    if(typingIdleTimerRef.current)clearTimeout(typingIdleTimerRef.current);
+    // Publish immediately on every keystroke; stop after a brief idle pause.
+    writeTyping(true);
     typingIdleTimerRef.current=setTimeout(()=>{
-      if(typingTimerRef.current)clearTimeout(typingTimerRef.current);
-      typingTimerRef.current=null;
       typingIdleTimerRef.current=null;
       writeTyping(false);
-    },3200);
+    },650);
   }
   async function sendMessage(e){e.preventDefault();const body=draft.trim();if(!body||!active)return;if(containsPersonal(body)){setNotice('HUMSFR does not allow contact details, links, social IDs, payment details or personal information.');return}if(typingTimerRef.current)clearTimeout(typingTimerRef.current);if(typingIdleTimerRef.current)clearTimeout(typingIdleTimerRef.current);supabase.from('conversation_members').update({is_typing:false}).eq('conversation_id',active.conversation_id).eq('user_id',session.user.id);const tempId='pending-'+Date.now();setDraft('');setNotice('');setMessages(old=>[...old,{id:tempId,sender_id:session.user.id,body,created_at:new Date().toISOString(),pending:true}]);const {data,error}=await supabase.from('messages').insert({conversation_id:active.conversation_id,sender_id:session.user.id,body}).select('id,sender_id,body,created_at,delivered_at,read_at').single();if(error){setMessages(old=>old.filter(m=>m.id!==tempId));setDraft(body);setNotice(error.message)}else setMessages(old=>old.map(m=>m.id===tempId?data:m))}
   async function submitReport(){if(!reporting)return;const {error}=await supabase.from('reports').insert({reporter_id:session.user.id,target_user_id:reporting.id,reason:'Policy violation',details:'Reported from HUMSFR profile.'});setNotice(error?'Could not submit report.':'Report submitted for review.');setReporting(null)}
