@@ -155,7 +155,7 @@ export default function App() {
     });
     if(error)throw error;
   }
-  function stopCallRingtone(){if(ringTimerRef.current){clearInterval(ringTimerRef.current);ringTimerRef.current=null}}
+  function stopCallRingtone(){if(ringTimerRef.current){clearInterval(ringTimerRef.current);ringTimerRef.current=null}if(navigator.vibrate)navigator.vibrate(0)}
   function playCallRingTone(){
     try{
       const AudioCtx=window.AudioContext||window.webkitAudioContext;
@@ -164,6 +164,7 @@ export default function App() {
       const ctx=audioContextRef.current;
       if(ctx.state==='suspended')ctx.resume().catch(()=>{});
       const ring=()=>{
+        if(callRef.current?.status==='incoming'&&navigator.vibrate)navigator.vibrate([450,250,450]);
         if(ctx.state!=='running')return;
         const now=ctx.currentTime;
         [440,480].forEach(freq=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=freq;osc.type='sine';gain.gain.setValueAtTime(0.0001,now);gain.gain.exponentialRampToValueAtTime(0.08,now+0.04);gain.gain.setValueAtTime(0.08,now+1.35);gain.gain.exponentialRampToValueAtTime(0.0001,now+1.55);osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+1.6)})
