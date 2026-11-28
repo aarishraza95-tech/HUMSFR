@@ -36,7 +36,7 @@ export default function App() {
   useEffect(()=>{ if(!supabase)return; supabase.auth.getSession().then(({data})=>setSession(data.session)); const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s)); return ()=>subscription.unsubscribe() },[])
   useEffect(()=>{ if(!session){setProfile(null);return} let live=true; (async()=>{const {data,error}=await supabase.from('profiles').select('id,display_name,bio,avatar_key,language,interests').eq('id',session.user.id).maybeSingle(); if(error){setNotice(error.message);return} let p=data; if(!p){const display=(session.user.user_metadata?.display_name||session.user.email?.split('@')[0]||'Member').slice(0,40);const r=await supabase.from('profiles').insert({id:session.user.id,display_name:display}).select('id,display_name,bio').single();if(r.error){setNotice(r.error.message);return}p=r.data} if(live)setProfile(p)})();return()=>{live=false}},[session])
   useEffect(()=>{if(!session)return;let live=true;const channel=supabase.channel('humsfr-delivery:'+session.user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},async p=>{if(!live||p.new.sender_id===session.user.id)return;const {data:member}=await supabase.from('conversation_members').select('conversation_id').eq('conversation_id',p.new.conversation_id).eq('user_id',session.user.id).maybeSingle();if(!live||!member)return;await supabase.from('messages').update({delivered_at:new Date().toISOString()}).eq('id',p.new.id).is('delivered_at',null)}).subscribe();return()=>{live=false;supabase.removeChannel(channel)}},[session?.user?.id]);useEffect(()=>{if(session&&profile)loadPeople()},[session,profile])
-  useEffect(()=>{if(session&&tab==='discover')loadFriendRequests()},[session?.user?.id,tab])
+  useEffect(()=>{if(session&&(tab==='discover'||tab==='home'))loadFriendRequests()},[session?.user?.id,tab])
   useEffect(()=>{if(session&&tab==='messages')loadInbox()},[session,tab])
   useEffect(()=>{if(session&&tab==='communities')loadCommunities()},[session,tab])
   useEffect(()=>{if(session&&tab==='rooms')loadRooms()},[session,tab])
@@ -144,14 +144,14 @@ export default function App() {
     </div>
     <div className="connect-section-line"><h2>People to meet</h2><span>{visiblePeople.length} MEMBERS</span></div>
     <div className="connect-people-grid">
-      {visiblePeople.slice(0,24).map((p,i)=><button className="connect-person" key={p.id} onClick={()=>startChat(p)}>
+      {visiblePeople.slice(0,24).map((p,i)=>{const req=getFriendStatus(p);const incoming=req?.status==='pending'&&req.recipient_id===session.user.id;const outgoing=req?.status==='pending'&&req.requester_id===session.user.id;return <div className="connect-person" key={p.id}>
         <span className={'connect-avatar avatar-tone-'+(i%6)}><i>{['👩🏻','👨🏽','👩🏾','👨🏻','👩🏼','👨🏾'][i%6]}</i><b className="connect-online-dot"/></span>
         <strong>{p.display_name}</strong><small>{p.bio||'HUMSFR member'}</small>
-        <span className="connect-person-action">Say hello <b>›</b></span>
-      </button>)}
+        {req?.status==='accepted'?<span className="connect-person-action">✓ Friends</span>:incoming?<button className="connect-person-action" disabled={busy} onClick={()=>{setTab('discover');setFriendView('requests')}}>Respond to request ›</button>:outgoing?<span className="connect-person-action">Request sent ✓</span>:<button className="connect-person-action" disabled={busy} onClick={()=>sendFriendRequest(p)}>+ Add friend</button>}
+        <button className="link" onClick={()=>startChat(p)} disabled={busy}><MessageCircle size={15}/> Message</button>
+      </div>})}
       {visiblePeople.length===0&&<div className="connect-empty"><span className="connect-empty-art">👥</span><strong>Your circle starts here</strong><p>New HUMSFR members will appear here when they join. Invite friends to grow the community.</p></div>}
-    </div>
-    <div className="connect-promo" onClick={()=>setTab('rooms')} role="button" tabIndex="0"><span>🎙️</span><div><strong>Live voice rooms</strong><small>Drop in and join the conversation</small></div><b>›</b></div>
+    </div><div className="connect-promo" onClick={()=>setTab('rooms')} role="button" tabIndex="0"><span>🎙️</span><div><strong>Live voice rooms</strong><small>Drop in and join the conversation</small></div><b>›</b></div>
     <div className="connect-shortcuts">
       <button onClick={()=>setTab('games')}><span>🎭</span><b>Dumsharas</b></button>
       <button onClick={()=>setTab('rooms')}><span>📻</span><b>HUMSFR Radio</b></button>
