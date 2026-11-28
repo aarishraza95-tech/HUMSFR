@@ -12,10 +12,12 @@ const firebaseConfig = {
 }
 
 const app = initializeApp(firebaseConfig)
-export const firebaseMessagingReady = Boolean(import.meta.env.VITE_FIREBASE_VAPID_KEY)
+// Public FCM VAPID key is safe to bundle; env value takes priority, fallback avoids stale/missing Vercel build env.
+const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY || 'BJwp41yJ1W6giPENqS8uUWRRRq4mxuIBUnrpso5F78lIvm47ZiZyI7LQArCmYw79F5_l0NVz-tB4RqmmuqXcsBM'
+export const firebaseMessagingReady = Boolean(VAPID_KEY)
 export async function getHumsfrPushToken(){
-  if(!firebaseMessagingReady || !(await isSupported())) return null
+  if(!VAPID_KEY || !(await isSupported())) return null
   const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js')
   const messaging = getMessaging(app)
-  return getToken(messaging,{vapidKey:import.meta.env.VITE_FIREBASE_VAPID_KEY,serviceWorkerRegistration:registration})
+  return getToken(messaging,{vapidKey:VAPID_KEY,serviceWorkerRegistration:registration})
 }
