@@ -139,3 +139,82 @@ body{background:#0d0d14;color:#f4f3f8;font-family:Inter,-apple-system,BlinkMacSy
  .welcome h1{font-size:28px}
  .bottom-nav button{font-size:9px}
 }
+
+
+/* HUMSFR mobile social app redesign — FRND-inspired, original branding */
+:root{color-scheme:light;--line:#e9e7e4;--muted:#77777d}
+html,body,#root{min-height:100%;background:#f3f3f3;color:#171719}
+body{background:#f3f3f3;color:#171719;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.app-shell{width:100%;max-width:520px;min-height:100vh;margin:0 auto;padding:0 0 92px;background:#f7f7f7;color:#171719;box-shadow:0 0 35px #0000000a}
+.topbar{height:62px;margin:0;padding:0 16px;background:#fff;border-bottom:1px solid #eee;position:sticky;top:0;z-index:7}
+.brand{gap:9px}.brand-mark.small{width:34px;height:34px;border-radius:50%;background:#ff8b2b;color:#fff;font-size:18px}
+.brand b{font-size:17px;letter-spacing:1.1px;color:#171719}.brand small{display:none}
+.topright{gap:7px}.iconbtn{width:36px;height:36px;border:0;background:#f4f4f4;color:#333;border-radius:50%}
+.user-chip{border:0;background:#f4f4f4;border-radius:30px;padding:3px 9px 3px 3px;color:#222}
+.user-chip .avatar{width:29px;height:29px}
+.layout{display:block}.side{display:none}.main{padding:0 14px 20px;min-width:0}
+.welcome{margin:12px 0 18px}.welcome h1{font-size:27px;color:#171719;letter-spacing:-.5px}.welcome p{color:#777}
+.card{background:#fff;border:1px solid #ececec;border-radius:15px;box-shadow:0 2px 8px #00000008;color:#191919}
+.hero{background:#ff8d2d;border:0;border-radius:17px;color:#fff;min-height:0;padding:22px}
+.hero h1,.hero p{color:#fff}.hero p{opacity:.92}.hero .pill{background:#ffffff24;border-color:#ffffff45;color:#fff}
+.btn,.primary{background:#ff8b2b;color:#fff;border:0;border-radius:24px;box-shadow:none}
+.btn.secondary{background:#fff;color:#ed791d;border:1px solid #f0d4bf}
+.pill{background:#fff2e8;border:1px solid #ffe1ca;color:#d66b16;border-radius:20px}
+.gradient{background:none;color:#e9781e;-webkit-text-fill-color:initial}
+.sectionhead{margin:22px 0 11px}.sectionhead h2{font-size:17px;color:#191919}.link{color:#e8781e}
+.avatar,.avatar.large,.avatar.person-avatar,.listrow .avatar{background:#f7e4d4;color:#a54e13;border:2px solid #fff;box-shadow:none}
+.avatar.portrait{background:#f7e4d4;border:2px solid #fff;box-shadow:none}
+.tileicon{background:#fff1e6;border:0;border-radius:13px}
+.join{background:#fff3e8;color:#e4771c;border:1px solid #ffd9bb;border-radius:22px}
+.join.joined{background:#e9f8ef;color:#26884b;border-color:#c7ebd2}
+.search,.auth-form input,.composer input{background:#fff;border:1px solid #e5e5e5;color:#191919;border-radius:12px}
+.chat-card{background:#fff;border:1px solid #eee}.chat-head{color:#191919;border-color:#eee}.chat-messages{background:#fafafa}.bubble.theirs{background:#eee;color:#222}.bubble.mine{background:#ff8b2b;color:#fff}
+.composer{border-color:#eee}.chat-note{color:#777}
+.bottom-nav{display:flex;position:fixed;z-index:9;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,520px);padding:8px 3px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e9e9e9;backdrop-filter:none;justify-content:space-around}
+.bottom-nav button{border:0;background:transparent;color:#858585;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10px;min-width:52px}
+.bottom-nav button.active{color:#f17e20}.bottom-nav button span{white-space:nowrap}
+.auth-wrap{background:#f6f6f6}.auth-card{background:#fff;border:1px solid #eee;box-shadow:0 12px 35px #0000000a;color:#191919}.auth-card h1{color:#191919}.auth-card h1 span{color:#ef7c20}.switch{background:#f4f4f4}.switch .selected{background:#ff8b2b;color:#fff}.auth-form label{color:#333}.muted,.fine{color:#777}.policy{color:#6d6d73}.policy svg{color:#ed7b1d}
+.notice-bar{background:#fff5ed;border-color:#ffd8b9;color:#8c4b19}
+.modal{background:#fff;color:#191919;border:1px solid #eee}.modal p{color:#666}.cancel{color:#777}
+.frnd-home{padding:15px 0 10px}
+.home-greeting{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:3px 0 17px}
+.home-kicker{font-size:9px;font-weight:850;letter-spacing:1.5px;color:#ed7e22}
+.home-greeting h1{font-size:25px;line-height:1.15;letter-spacing:-.6px;margin:6px 0 3px;color:#1a1a1a}
+.home-greeting p{margin:0;color:#777;font-size:12px}
+.coin-pill{border:1px solid #f5d4b8;background:#fff3e8;color:#d96c17;border-radius:22px;padding:9px 12px;font-size:11px;font-weight:800}
+.radio-banner{width:100%;min-height:116px;display:flex;align-items:center;gap:13px;text-align:left;padding:17px;border:0;border-radius:17px;background:#ff8c2c;color:#fff;overflow:hidden;position:relative}
+.radio-orb{width:45px;height:45px;display:grid;place-items:center;flex-shrink:0;border-radius:50%;background:#ffffff2b;font-size:25px}
+.radio-copy{display:flex;flex-direction:column;gap:5px;position:relative;z-index:1}
+.radio-copy small{font-size:9px;letter-spacing:1.3px;font-weight:850;opacity:.9}
+.radio-copy strong{font-size:16px;line-height:1.15;max-width:220px}
+.radio-copy em{font-size:11px;font-style:normal;margin-top:3px}.radio-copy em b{font-size:15px;margin-left:4px}
+.radio-art{position:absolute;right:12px;bottom:-10px;font-size:57px;font-weight:900;opacity:.18;transform:rotate(-18deg)}
+.home-section-title{display:flex;align-items:center;justify-content:space-between;margin:23px 0 11px}
+.home-section-title h2{font-size:16px;font-weight:800;margin:0;color:#1d1d1f}
+.home-section-title button{border:0;background:transparent;color:#ed7c20;font-size:11px;font-weight:750}
+.mood-strip{display:flex;gap:9px;overflow-x:auto;padding:1px 0 5px;scrollbar-width:none}
+.mood-strip::-webkit-scrollbar{display:none}
+.mood-strip button{display:flex;align-items:center;gap:6px;white-space:nowrap;border:1px solid #eee;background:#fff;border-radius:22px;padding:9px 12px;color:#333;font-size:11px;font-weight:650}
+.mood-strip button span{font-size:16px}
+.member-strip{display:flex;gap:10px;overflow-x:auto;padding:2px 0 7px;scrollbar-width:none}
+.member-strip::-webkit-scrollbar{display:none}
+.member-tile{width:112px;min-width:112px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 8px;border:1px solid #eee;border-radius:14px;background:#fff;color:#222}
+.member-tile .avatar.member-photo{width:54px;height:54px;font-size:17px;border:2px solid #ffe1c7}
+.member-tile strong{font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.member-tile small{font-size:9px;color:#888}
+.member-tile>span:last-child{font-size:10px;color:#e9781e;font-weight:800}
+.home-empty{background:#fff;border:1px solid #eee;border-radius:13px;padding:18px;color:#777;font-size:12px;width:100%}
+.frnd-room-list{display:flex;flex-direction:column;gap:9px}
+.frnd-room-card{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid #eee;border-radius:14px;padding:12px}
+.room-symbol{width:43px;height:43px;display:grid;place-items:center;flex-shrink:0;background:#fff0e4;border-radius:13px;font-size:21px}
+.room-detail{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.room-detail strong{font-size:12px;color:#222}
+.room-detail span{font-size:10px;color:#777;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room-detail small{font-size:9px;color:#e27a21}
+.frnd-room-card>button{border:0;background:#ff8b2b;color:#fff;border-radius:20px;padding:8px 12px;font-size:10px;font-weight:800}
+.frnd-community-list{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.frnd-community-card{position:relative;display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto auto;align-items:center;gap:3px 8px;text-align:left;padding:12px;background:#fff;border:1px solid #eee;border-radius:13px;color:#222}
+.frnd-community-card>span{grid-row:1/3;font-size:23px}.frnd-community-card strong{font-size:11px}.frnd-community-card small{font-size:9px;color:#888;line-height:1.3}.frnd-community-card>b{position:absolute;right:10px;top:10px;color:#e87920}
+.safe-note{display:flex;align-items:flex-start;gap:7px;margin:20px 2px 6px;color:#858585;font-size:10px;line-height:1.4}.safe-note svg{color:#e77b22;flex-shrink:0}
+@media(min-width:700px){.app-shell{border-left:1px solid #e8e8e8;border-right:1px solid #e8e8e8}.main{padding-left:18px;padding-right:18px}}
+@media(max-width:390px){.home-greeting h1{font-size:23px}.member-tile{width:103px;min-width:103px}.radio-copy strong{font-size:14px}}
