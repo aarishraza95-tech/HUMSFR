@@ -34,7 +34,7 @@ export default function App() {
   const [profileDraft,setProfileDraft]=useState({display_name:'',bio:'',language:'Hindi',interests:[],avatar_key:'violet-01'}),[savingProfile,setSavingProfile]=useState(false)
   const [editingProfile,setEditingProfile]=useState(false)
   const [call,setCall]=useState(null),[callMuted,setCallMuted]=useState(false),[callError,setCallError]=useState('')
-  const callRef=useRef(null),peerConnectionRef=useRef(null),localStreamRef=useRef(null),remoteAudioRef=useRef(null),pendingIceRef=useRef([])
+  const callRef=useRef(null),peerConnectionRef=useRef(null),localStreamRef=useRef(null),remoteAudioRef=useRef(null),pendingIceRef=useRef([]),audioContextRef=useRef(null),ringTimerRef=useRef(null),callChannelRef=useRef(null),callChannelReadyRef=useRef(false)
 
   useEffect(()=>{ if(!supabase)return; supabase.auth.getSession().then(({data})=>setSession(data.session)); const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s)); return ()=>subscription.unsubscribe() },[])
   useEffect(()=>{ if(!session){setProfile(null);return} let live=true; (async()=>{const {data,error}=await supabase.from('profiles').select('id,display_name,bio,avatar_key,language,interests,gender,verification_status').eq('id',session.user.id).maybeSingle(); if(error){setNotice(error.message);return} let p=data; if(!p){const display=(session.user.user_metadata?.display_name||session.user.email?.split('@')[0]||'Member').slice(0,40);const r=await supabase.from('profiles').insert({id:session.user.id,display_name:display,gender:session.user.user_metadata?.gender||null}).select('id,display_name,bio,gender,verification_status').single();if(r.error){setNotice(r.error.message);return}p=r.data} if(live)setProfile(p)})();return()=>{live=false}},[session])
@@ -155,7 +155,30 @@ export default function App() {
     });
     if(error)throw error;
   }
+  function stopCallRingtone(){if(ringTimerRef.current){clearInterval(ringTimerRef.current);ringTimerRef.current=null}}
+  function playCallRingTone(){
+    try{
+      const AudioCtx=window.AudioContext||window.webkitAudioContext;
+      if(!AudioCtx)return;
+      if(!audioContextRef.current)audioContextRef.current=new AudioCtx();
+      const ctx=audioContextRef.current;
+      if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+      const ring=()=>{
+        if(ctx.state!=='running')return;
+        const now=ctx.currentTime;
+        [440,480].forEach(freq=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.frequency.value=freq;osc.type='sine';gain.gain.setValueAtTime(0.0001,now);gain.gain.exponentialRampToValueAtTime(0.08,now+0.04);gain.gain.setValueAtTime(0.08,now+1.35);gain.gain.exponentialRampToValueAtTime(0.0001,now+1.55);osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+1.6)})
+      };
+      stopCallRingtone();ring();ringTimerRef.current=setInterval(ring,4000);
+    }catch{}
+  }
+  useEffect(()=>{
+    const unlock=()=>{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;if(!audioContextRef.current)audioContextRef.current=new AudioCtx();if(audioContextRef.current.state==='suspended')audioContextRef.current.resume().catch(()=>{})};
+    window.addEventListener('pointerdown',unlock);window.addEventListener('touchstart',unlock);window.addEventListener('keydown',unlock);
+    return()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('touchstart',unlock);window.removeEventListener('keydown',unlock);stopCallRingtone();if(audioContextRef.current){audioContextRef.current.close().catch(()=>{});audioContextRef.current=null}}
+  },[])
+  useEffect(()=>{if(call&&(call.status==='incoming'||call.status==='calling'))playCallRingTone();else stopCallRingtone();return()=>stopCallRingtone()},[call?.callId,call?.status])
   function closeCallMedia(){
+    stopCallRingtone();
     if(peerConnectionRef.current){peerConnectionRef.current.onicecandidate=null;peerConnectionRef.current.ontrack=null;peerConnectionRef.current.close();peerConnectionRef.current=null}
     if(localStreamRef.current){localStreamRef.current.getTracks().forEach(track=>track.stop());localStreamRef.current=null}
     if(remoteAudioRef.current)remoteAudioRef.current.srcObject=null;
@@ -198,6 +221,7 @@ export default function App() {
   }
   async function startVoiceCall(){
     if(!active||callRef.current)return;
+    if(!callChannelReadyRef.current){setCallError('Call service is still connecting. Wait a moment and try again.');return}
     if(!navigator.mediaDevices?.getUserMedia){setCallError('Microphone calls need HTTPS and a browser that supports audio calling.');return}
     try{
       setCallError('');
@@ -227,7 +251,7 @@ export default function App() {
       const next={...current,status:'connecting'};
       callRef.current=next;setCall(next);
       await sendCallSignal(next,'answer',{description:pc.localDescription.toJSON()});
-      for(const candidate of pendingIceRef.current.splice(0)){try{await pc.addIceCandidate(new RTCIceCandidate(candidate))}catch{}}
+      const queued=pendingIceRef.current.filter(item=>item.callId===current.callId);pendingIceRef.current=pendingIceRef.current.filter(item=>item.callId!==current.callId);for(const item of queued){try{await pc.addIceCandidate(new RTCIceCandidate(item.candidate))}catch{}}
     }catch(e){setCallError(e.message||'Could not accept the call. Check microphone permission.')}
   }
   async function handleCallSignal(signal){
@@ -238,7 +262,10 @@ export default function App() {
       callRef.current=incoming;setCall(incoming);setCallError('');
       return;
     }
-    const current=callRef.current;
+    let current=callRef.current;
+    if(signal.event_type==='ice-candidate'&&signal.payload?.candidate&&(!current||current.callId!==signal.call_id)){
+      pendingIceRef.current.push({callId:signal.call_id,candidate:signal.payload.candidate});return;
+    }
     if(!current||current.callId!==signal.call_id)return;
     if(signal.event_type==='answer'&&peerConnectionRef.current){
       await peerConnectionRef.current.setRemoteDescription(new RTCSessionDescription(signal.payload.description));
@@ -260,11 +287,16 @@ export default function App() {
   }
   useEffect(()=>{
     if(!session?.user?.id)return;
+    callChannelReadyRef.current=false;
     const channel=supabase.channel('humsfr-call-inbox:'+session.user.id)
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'humsfr_call_signals',filter:'receiver_id=eq.'+session.user.id},payload=>{
         handleCallSignal(payload.new).catch(e=>setCallError(e.message||'Call connection error.'));
-      }).subscribe();
-    return()=>{supabase.removeChannel(channel);closeCallMedia();callRef.current=null;setCall(null)};
+      }).subscribe((status,error)=>{
+        callChannelReadyRef.current=status==='SUBSCRIBED';
+        if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')setCallError(error?.message||'Call service connection failed. Reopen HUMSFR and try again.');
+      });
+    callChannelRef.current=channel;
+    return()=>{callChannelReadyRef.current=false;callChannelRef.current=null;supabase.removeChannel(channel);closeCallMedia();callRef.current=null;setCall(null)};
   },[session?.user?.id]);
 
   async function submitReport(){if(!reporting)return;const {error}=await supabase.from('reports').insert({reporter_id:session.user.id,target_user_id:reporting.id,reason:'Policy violation',details:'Reported from HUMSFR profile.'});setNotice(error?'Could not submit report.':'Report submitted for review.');setReporting(null)}
