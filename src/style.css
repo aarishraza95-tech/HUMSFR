@@ -420,3 +420,15 @@ body{background:#faf8fb;color:var(--h-ink);font-family:Inter,-apple-system,Blink
  .ig-stats span{font-size:10px}
  .ig-interest-tile{min-height:96px}
 }
+
+
+.avatar.has-photo{overflow:hidden;padding:0;background:#25172f;border:2px solid #f2a2d1}
+.avatar.has-photo img{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit}
+.avatar-editor{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid #ffffff24;border-radius:14px;background:#ffffff0b;margin:10px 0 16px}
+.avatar-editor>b{font-size:14px;color:#fff}
+.avatar-editor p,.avatar-editor small{font-size:12px;line-height:1.5;color:#d9ccdf;margin:0}
+.avatar-style-picks{display:flex;gap:8px}
+.avatar-style-picks button{flex:1;padding:10px;border:1px solid #ffffff35;border-radius:9px;background:#ffffff0c;color:#fff;font-weight:750}
+.avatar-style-picks button.selected{border-color:#f39bd0;background:#8d397c}
+.avatar-upload{position:relative;display:block;text-align:center;padding:13px;border-radius:10px;background:linear-gradient(100deg,#a64eae,#d95498);color:#fff;font-weight:800;cursor:pointer}
+.avatar-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
