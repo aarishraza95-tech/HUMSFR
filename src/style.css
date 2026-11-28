@@ -73,3 +73,69 @@ input,button{ -webkit-tap-highlight-color:transparent}
  .welcome{align-items:flex-start}
 }
 @media(max-width:390px){.app-shell{padding-left:11px;padding-right:11px}.hero h1{font-size:31px}}
+
+
+/* HUMSFR redesign: restrained product UI, not a gradient-heavy template */
+:root{
+  color-scheme:dark;
+  --bg:#0d0d14;
+  --surface:#15151f;
+  --surface-raised:#1b1b28;
+  --line:rgba(255,255,255,.075);
+  --muted:#a2a1b2;
+  --violet:#9a7bff;
+  --pink:#c18cff;
+}
+body{background:#0d0d14;color:#f4f3f8;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.app-shell{max-width:1160px;padding:18px 22px 100px}
+.topbar{height:58px;margin-bottom:22px}
+.brand-mark{background:#7257c8;box-shadow:none;border-radius:12px}
+.brand-mark.small{background:#7257c8}
+.side{background:#14141d;border:1px solid var(--line);border-radius:17px;box-shadow:none;backdrop-filter:none}
+.navitem{border-radius:10px;color:#aaa8b8}
+.navitem.active,.navitem:hover{background:#292438;color:#fff;box-shadow:none}
+.navitem.active{border-left:2px solid #a78bfa}
+.card{background:#15151f;border:1px solid var(--line);border-radius:16px;box-shadow:none}
+.hero{min-height:0;padding:25px 27px;background:#191827;border:1px solid #302b43}
+.hero:after{display:none}
+.hero h1{font-size:clamp(28px,3.5vw,38px);letter-spacing:-1px}
+.hero p{color:#bcb9ca;line-height:1.65}
+.btn,.primary{background:#7257c8;box-shadow:none;border-radius:11px}
+.btn.secondary{background:#22212d;border:1px solid var(--line)}
+.pill{background:#211e30;border:1px solid #38304f;color:#cbbcff;border-radius:8px;font-size:10px;letter-spacing:.7px}
+.gradient{background:none;color:#c3afff;-webkit-text-fill-color:initial}
+.welcome h1{font-size:clamp(26px,3vw,34px);letter-spacing:-.7px}
+.welcome{align-items:center}
+.sectionhead{margin:23px 0 12px}
+.sectionhead h2{font-size:17px;font-weight:650;letter-spacing:0}
+.avatar,.avatar.large,.avatar.person-avatar,.listrow .avatar{
+  background:#292638;color:#d9d1f1;border:1px solid #474158;
+  box-shadow:none;font-weight:650
+}
+.avatar.portrait{background:#292638;border:1px solid #474158;box-shadow:none}
+.avatar.portrait span{filter:none}
+.tileicon{background:#22212d;border:1px solid var(--line);border-radius:12px}
+.person-card{background:#15151f;border:1px solid var(--line);border-radius:14px}
+.person-info p{line-height:1.4}
+.online-dot,.member-status{color:#aaa4c4}
+.prompt-card{background:#171622;border:1px solid var(--line);border-radius:14px}
+.room{background:#171622;border:1px solid var(--line)}
+.join{background:#22212d;border:1px solid #3b3848;border-radius:9px}
+.join:hover{background:#302a43;border-color:#5d4b83}
+.iconbtn,.user-chip{background:#171721;border:1px solid var(--line);border-radius:11px}
+.search,.auth-form input,.composer input{background:#13131c;border:1px solid #343341;border-radius:10px}
+.search:focus,.auth-form input:focus,.composer input:focus{border-color:#8d75d6}
+.auth-card{background:#15151f;border:1px solid var(--line);border-radius:18px;box-shadow:none}
+.auth-card .brand-mark{background:#7257c8}
+.switch{background:#101018;border-radius:10px}
+.switch .selected{background:#302a43}
+.bottom-nav{background:#111119;border-top:1px solid var(--line);backdrop-filter:blur(12px)}
+.bottom-nav button.active{color:#c4afff}
+@media(max-width:780px){
+ .app-shell{padding:12px 12px 96px}
+ .hero{padding:20px}
+ .hero h1{font-size:30px}
+ .card{border-radius:14px}
+ .welcome h1{font-size:28px}
+ .bottom-nav button{font-size:9px}
+}
