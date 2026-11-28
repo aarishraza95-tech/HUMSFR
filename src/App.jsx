@@ -101,22 +101,22 @@ export default function App() {
       const canvas=document.createElement('canvas');const ctx=canvas.getContext('2d');
       if(!ctx)throw new Error('Photo compression is not supported in this browser.');
       let compressed=null;
-      for(let resize=0;resize<5&&!compressed;resize++){
+      for(let resize=0;resize<8&&!compressed;resize++){
         canvas.width=width;canvas.height=height;ctx.clearRect(0,0,width,height);ctx.drawImage(source,0,0,width,height);
         for(const quality of [0.88,0.78,0.68,0.58,0.48]){
           const candidate=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
-          if(candidate&&candidate.size<=4*1024*1024){compressed=candidate;break}
+          if(candidate&&candidate.size<=1800*1024){compressed=candidate;break}
         }
         if(!compressed){width=Math.round(width*0.8);height=Math.round(height*0.8)}
       }
       if(bitmap)bitmap.close();if(objectUrl)URL.revokeObjectURL(objectUrl);
-      if(!compressed)throw new Error('Could not compress this photo. Please try another image.');
+      if(!compressed)throw new Error('This image could not be prepared on this phone. Try a smaller JPG or PNG.');
       setNotice('Photo ready. AI is creating your '+(avatarStyle==='anime'?'anime':'cartoon')+' avatar…');
       const bytes=new Uint8Array(await compressed.arrayBuffer());let binary='';
       for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
       const image_base64=btoa(binary);
       const {data:converted,error:convertError}=await supabase.functions.invoke('humsfr-anime-avatar',{body:{image_base64,mime_type:'image/jpeg',style:avatarStyle}});
-      if(convertError)throw convertError;
+      if(convertError){let detail=convertError.message||'AI service request failed.';try{const payload=await convertError.context?.json();if(payload?.error)detail=payload.error;else if(payload?.message)detail=payload.message}catch{}throw new Error(detail)}
       if(!converted?.image_base64)throw new Error(converted?.error||'AI conversion did not return an image.');
       const output=Uint8Array.from(atob(converted.image_base64),c=>c.charCodeAt(0));
       const blob=new Blob([output],{type:converted.content_type||'image/png'});
