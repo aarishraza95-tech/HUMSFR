@@ -33,7 +33,7 @@ export default function App() {
   const [gameSessions,setGameSessions]=useState([]),[notifications,setNotifications]=useState([])
   const [walletRows,setWalletRows]=useState([]),[walletLoading,setWalletLoading]=useState(false),[walletBalance,setWalletBalance]=useState(0),[rechargeAmount,setRechargeAmount]=useState(49)
   const [adminStats,setAdminStats]=useState(null),[adminLoading,setAdminLoading]=useState(false),[adminError,setAdminError]=useState(''),[ownerPinState,setOwnerPinState]=useState('checking'),[ownerPin,setOwnerPin]=useState(''),[ownerPinBusy,setOwnerPinBusy]=useState(false)
-  const isOwner=session?.user?.email?.toLowerCase()==='aarishraza95@gmail.com'
+  const isOwner=session?.user?.email?.toLowerCase()==='kassararsh24@gmail.com'
   const [walletStars,setWalletStars]=useState({total_stars:0,lifetime_earning_inr:0}),[withdrawalRows,setWithdrawalRows]=useState([]),[withdrawalAmount,setWithdrawalAmount]=useState(''),[payoutMethod,setPayoutMethod]=useState('upi'),[payoutDetails,setPayoutDetails]=useState(''),[withdrawalBusy,setWithdrawalBusy]=useState(false)
   const [profileDraft,setProfileDraft]=useState({display_name:'',bio:'',language:'Hindi',interests:[],avatar_key:'violet-01'}),[savingProfile,setSavingProfile]=useState(false)
   const [editingProfile,setEditingProfile]=useState(false)
