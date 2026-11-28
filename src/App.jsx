@@ -97,8 +97,7 @@ export default function App() {
   async function saveProfile(e){e.preventDefault();const display_name=profileDraft.display_name.trim(),bio=profileDraft.bio.trim();if(display_name.length<2)return setNotice('Display name must be at least 2 characters.');if(containsPersonal(display_name+' '+bio))return setNotice('Contact details and personal information are not allowed in profiles.');setSavingProfile(true);const {data,error}=await supabase.from('profiles').update({display_name,bio,language:profileDraft.language,interests:profileDraft.interests,avatar_key:profileDraft.avatar_key,updated_at:new Date().toISOString()}).eq('id',session.user.id).select('id,display_name,bio,avatar_key,language,interests').single();if(error)setNotice(error.message);else{setProfile(data);setNotice('Profile updated successfully.')}setSavingProfile(false)}
   async function authenticate(e){e.preventDefault();setBusy(true);setNotice('');try{if(!supabase)throw new Error('App configuration is missing.');if(mode==='signup'){if(name.trim().length<2)throw new Error('Enter a display name with at least 2 characters.');if(!gender)throw new Error('Select your gender to continue.');const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{data:{display_name:name.trim().slice(0,40),gender}}});if(error)throw error;if(!data.session)setNotice('Account created. Check your email to confirm, then sign in.');else setNotice('Welcome to HUMSFR! Your 120 welcome coins have been added to your wallet.')}else{const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error)throw error}}catch(e){setNotice(e.message||'Could not continue.')}finally{setBusy(false)}}
   async function submitIdentityVerification(e){
-    e.preventDefault();
-    const form=e.currentTarget;
+    e.preventDefault();    const form=e.currentTarget;
     const selfie=form.elements.selfie.files?.[0],voice=form.elements.voice.files?.[0];
     if(!selfie||!voice)return setNotice('Please add both a clear selfie and a short voice recording.');
     if(!['image/jpeg','image/png','image/webp'].includes(selfie.type))return setNotice('Selfie must be JPG, PNG or WEBP.');
@@ -197,8 +196,7 @@ export default function App() {
   function createVoicePeer(current){
     const pc=new RTCPeerConnection({iceServers:[
       {urls:'stun:stun.l.google.com:19302'},
-      {urls:'stun:stun1.l.google.com:19302'}
-    ]});
+      {urls:'stun:stun1.l.google.com:19302'}    ]});
     peerConnectionRef.current=pc;
     pc.onicecandidate=event=>{
       if(event.candidate){
@@ -297,8 +295,7 @@ export default function App() {
     if(error){setCallError(error.message||'Could not check incoming calls.');return}
     if(data&&!callRef.current)await handleCallSignal(data);
   }
-  useEffect(()=>{
-    if(!session?.user?.id)return;
+  useEffect(()=>{    if(!session?.user?.id)return;
     callChannelReadyRef.current=false;
     const channel=supabase.channel('humsfr-call-inbox:'+session.user.id)
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'humsfr_call_signals',filter:'receiver_id=eq.'+session.user.id},payload=>{
@@ -326,6 +323,10 @@ export default function App() {
       <div><span className="home-kicker">HUMSFR</span><h1>Connect</h1><p>Meet people who match your vibe</p></div>
       <button className="coin-pill" onClick={()=>setTab('wallet')}><Coins size={15}/> {walletBalance.toLocaleString('en-IN')}</button>
     </div>
+    {profile?.gender==='male'&&<div onClick={()=>setTab('wallet')} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setTab('wallet')}}} style={{margin:'16px 0',padding:'18px 20px',borderRadius:18,border:'1px solid #f5b94288',background:'linear-gradient(115deg,#3a2350,#211b3c 65%,#473018)',display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,cursor:'pointer',boxShadow:'0 10px 28px #0003'}}>
+      <div><span style={{display:'inline-block',fontSize:11,fontWeight:900,letterSpacing:1.2,color:'#ffd36b',marginBottom:7}}>🎉 BOYS · FIRST RECHARGE OFFER</span><div style={{fontSize:25,fontWeight:950,color:'#fff',lineHeight:1.1}}>₹9 = 25 COINS</div><div style={{fontSize:13,fontWeight:700,color:'#f5e7c5',marginTop:6}}>Special one-time offer on your first recharge only</div></div>
+      <div style={{flexShrink:0,background:'#ffd36b',color:'#281a35',borderRadius:12,padding:'11px 13px',fontWeight:900,fontSize:13}}>RECHARGE NOW →</div>
+    </div>}
     <div className="connect-tabs">
       {['All','New','Music','Gaming','Study'].map((x,i)=><button key={x} className={'connect-tab '+((interest===(i===0?'All':x))?'selected':'')} onClick={()=>setInterest(i===0?'All':x)}>{x}</button>)}
     </div>
@@ -397,8 +398,7 @@ export default function App() {
     <audio ref={remoteAudioRef} autoPlay playsInline/>
     {callError&&<p className="notice">{callError}</p>}
     {call.status==='incoming'?<div style={{display:'flex',gap:12,justifyContent:'center',marginTop:18}}>
-      <button className="primary" onClick={acceptVoiceCall}><Phone size={16}/> Accept</button>
-      <button className="cancel" onClick={()=>finishVoiceCall('decline',true)}><PhoneOff size={16}/> Decline</button>
+      <button className="primary" onClick={acceptVoiceCall}><Phone size={16}/> Accept</button>      <button className="cancel" onClick={()=>finishVoiceCall('decline',true)}><PhoneOff size={16}/> Decline</button>
     </div>:<div style={{display:'flex',gap:12,justifyContent:'center',marginTop:18}}>
       <button className="cancel" onClick={toggleCallMute}>{callMuted?<MicOff size={16}/>:<Mic size={16}/>} {callMuted?'Unmute':'Mute'}</button>
       <button className="primary" onClick={()=>finishVoiceCall('end',true)}><PhoneOff size={16}/> End call</button>
