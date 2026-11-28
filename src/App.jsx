@@ -51,7 +51,11 @@ export default function App() {
   async function loadFollowData(){
     if(!session)return;setFriendLoading(true);
     const {data,error}=await supabase.from('humsfr_follows').select('follower_id,following_id,created_at').or('follower_id.eq.'+session.user.id+',following_id.eq.'+session.user.id).order('created_at',{ascending:false}).limit(1000);
-    if(error)setNotice('Follow list error: '+error.message);else setFollowRows(data||[]);
+    if(error)setNotice('Follow list error: '+error.message);else{
+      const rows=data||[];setFollowRows(rows);
+      const ids=[...new Set(rows.flatMap(r=>[r.follower_id,r.following_id]).filter(id=>id!==session.user.id))];
+      if(ids.length){const {data:profiles,error:profileError}=await supabase.from('profiles').select('id,display_name,bio').in('id',ids);if(profileError)setNotice('Could not load follower profiles: '+profileError.message);else setPeople(old=>[...old.filter(p=>!ids.includes(p.id)),...(profiles||[])]);}
+    }
     setFriendLoading(false);
   }
   async function toggleFollow(person){
