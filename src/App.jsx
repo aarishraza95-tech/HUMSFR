@@ -183,7 +183,7 @@ export default function App() {
     return()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('touchstart',unlock);window.removeEventListener('keydown',unlock);stopCallRingtone();if(audioContextRef.current){audioContextRef.current.close().catch(()=>{});audioContextRef.current=null}}
   },[])
   useEffect(()=>{if(call&&(call.status==='incoming'||call.status==='calling'))playCallRingTone();else stopCallRingtone();return()=>stopCallRingtone()},[call?.callId,call?.status])
-  useEffect(()=>{if(call?.mediaType==='video'&&localVideoRef.current&&localStreamRef.current){localVideoRef.current.srcObject=localStreamRef.current;localVideoRef.current.play().catch(()=>{});}if(call?.mediaType==='video'&&remoteVideoRef.current&&peerConnectionRef.current){},[call?.callId,call?.status]);
+  useEffect(()=>{if(call?.mediaType==='video'&&localVideoRef.current&&localStreamRef.current){localVideoRef.current.srcObject=localStreamRef.current;localVideoRef.current.play().catch(()=>{});}},[call?.callId,call?.status]);
   function closeCallMedia(){
     stopCallRingtone();
     if(peerConnectionRef.current){peerConnectionRef.current.onicecandidate=null;peerConnectionRef.current.ontrack=null;peerConnectionRef.current.close();peerConnectionRef.current=null}
