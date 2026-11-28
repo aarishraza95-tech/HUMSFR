@@ -1,144 +1,60 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
-import { Heart, MessageCircle, Compass, LogOut, Search, Send, ShieldCheck, Users, Sparkles, ArrowLeft, X, Flag } from 'lucide-react'
+import { Home, Compass, Users, MessageCircle, Mic2, Gamepad2, Wallet, Gift, Bell, Settings, UserRound, Search, Send, LogOut, ShieldCheck, Flag, ArrowLeft, Sparkles, Coins, Lock, Heart, X } from 'lucide-react'
 
-const blocked = [
-  /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i,
-  /(?:https?:\/\/|www\.)\S+/i,
-  /(?:\+?\d[\d\s().-]{7,}\d)/,
-  /@[a-z0-9_.]{2,}/i,
-  /\b(?:instagram|insta|whatsapp|telegram|snapchat|facebook|youtube)\b/i,
-  /\b(?:upi|paytm|gpay|phonepe|aadhaar|aadhar|pan card|ifsc)\b/i
+const groups = [
+  ['Introverts','🌙','A quiet corner for thoughtful souls'],['Music','🎵','Share the songs that move you'],['Books','📚','Readers, stories and late-night pages'],['Gaming','🎮','Find your next co-op teammate'],['Art','🎨','Create, share and get inspired'],['Study','🧠','Focus together and grow together'],['Friendship','💜','Meet kind people at your own pace'],['Movies','🎬','For film lovers and storytellers'],['Poetry','✍️','Words, feelings and expression'],['Personal growth','🌱','Small steps, meaningful change']
 ]
-function containsPersonal(text) { return blocked.some((pattern) => pattern.test(text)) }
-function initials(name='HUMSFR') { return name.trim().split(/\s+/).slice(0,2).map(x=>x[0]?.toUpperCase()).join('') }
-function Avatar({name}) { return <div className="avatar">{initials(name)}</div> }
+const rooms = [['Late Night Lounge','Easy conversations, no pressure','🌙'],['Music Discovery','Share your current favourite','🎵'],['Study Together','Quiet focus room','📚'],['Poetry Circle','Read a line, share a feeling','✍️']]
+const activities = [['🧊','Icebreaker questions','Find an easy way to start talking.'],['🤔','Would you rather','Pick a side and explain why.'],['🧠','Quick trivia','A little friendly brain challenge.'],['🔤','Word chain','Keep the word game going.'],['💬','Group prompts','Thoughtful questions for everyone.'],['💜','Friendship bingo','Discover what you have in common.']]
+const blocked = [/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i,/(?:https?:\/\/|www\.)\S+/i,/(?:\+?\d[\d\s().-]{7,}\d)/,/@[a-z0-9_.]{2,}/i,/\b(?:instagram|insta|whatsapp|telegram|snapchat|facebook|youtube|discord|tiktok)\b/i,/\b(?:upi|paytm|gpay|phonepe|aadhaar|aadhar|pan card|ifsc|bank account)\b/i]
+const containsPersonal = value => blocked.some(rule => rule.test(value))
+const initials = value => (value || 'H').trim().split(/\s+/).slice(0,2).map(x=>x[0]?.toUpperCase()).join('')
+const nav = [
+  ['home','Home',Home],['discover','Discover',Compass],['communities','Communities',Users],['messages','Inbox',MessageCircle],
+  ['rooms','Voice rooms',Mic2],['games','Games & activities',Gamepad2],['wallet','Wallet & coins',Wallet],['gifts','Gifts',Gift],
+  ['notifications','Notifications',Bell],['profile','Profile',UserRound],['settings','Settings',Settings]
+]
+function Avatar({name,size=''}) { return <div className={'avatar '+size}>{initials(name)}</div> }
 
 export default function App() {
-  const [session,setSession]=useState(null)
-  const [profile,setProfile]=useState(null)
-  const [mode,setMode]=useState('login')
-  const [name,setName]=useState('')
-  const [email,setEmail]=useState('')
-  const [password,setPassword]=useState('')
-  const [authBusy,setAuthBusy]=useState(false)
-  const [notice,setNotice]=useState('')
-  const [tab,setTab]=useState('discover')
-  const [people,setPeople]=useState([])
-  const [search,setSearch]=useState('')
-  const [active,setActive]=useState(null)
-  const [messages,setMessages]=useState([])
-  const [draft,setDraft]=useState('')
-  const [busy,setBusy]=useState(false)
-  const [reporting,setReporting]=useState(null)
+  const [session,setSession]=useState(null),[profile,setProfile]=useState(null),[mode,setMode]=useState('login')
+  const [name,setName]=useState(''),[email,setEmail]=useState(''),[password,setPassword]=useState('')
+  const [notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[tab,setTab]=useState('home')
+  const [people,setPeople]=useState([]),[search,setSearch]=useState(''),[interest,setInterest]=useState('All')
+  const [joined,setJoined]=useState(['Music','Books','Friendship']),[active,setActive]=useState(null)
+  const [messages,setMessages]=useState([]),[draft,setDraft]=useState(''),[inbox,setInbox]=useState([])
+  const [reporting,setReporting]=useState(null),[inboxLoading,setInboxLoading]=useState(false)
 
-  useEffect(()=>{
-    if(!supabase) return
-    supabase.auth.getSession().then(({data})=>setSession(data.session))
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>setSession(next))
-    return ()=>subscription.unsubscribe()
-  },[])
-  useEffect(()=>{
-    if(!session) { setProfile(null); return }
-    let alive=true
-    ;(async()=>{
-      const {data,error}=await supabase.from('profiles').select('*').eq('id',session.user.id).maybeSingle()
-      if(error) { setNotice(error.message); return }
-      if(!data) {
-        const display=(session.user.user_metadata?.display_name || session.user.email?.split('@')[0] || 'Member').slice(0,40)
-        const result=await supabase.from('profiles').insert({id:session.user.id,display_name:display}).select().single()
-        if(result.error) { setNotice(result.error.message); return }
-        if(alive) setProfile(result.data)
-      } else if(alive) setProfile(data)
-    })()
-    return ()=>{alive=false}
-  },[session])
-  useEffect(()=>{
-    if(!session || !profile) return
-    loadPeople()
-  },[session,profile])
-  async function loadPeople() {
-    const {data,error}=await supabase.from('profiles').select('id,display_name').neq('id',session.user.id).order('created_at',{ascending:false}).limit(100)
-    if(error) setNotice(error.message); else setPeople(data||[])
-  }
-  async function authenticate(e) {
-    e.preventDefault(); setAuthBusy(true); setNotice('')
-    try {
-      if(mode==='signup') {
-        if(name.trim().length<2) throw new Error('Please enter a display name (at least 2 characters).')
-        const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{data:{display_name:name.trim().slice(0,40)}}})
-        if(error) throw error
-        if(!data.session) setNotice('Account created. Check your email to confirm, then sign in.')
-        else setNotice('Welcome to HUMSFR!')
-      } else {
-        const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password})
-        if(error) throw error
-      }
-    } catch(err) { setNotice(err.message || 'Something went wrong.') }
-    finally { setAuthBusy(false) }
-  }
-  async function startChat(person) {
-    setBusy(true); setNotice('')
-    try {
-      const {data:existing}=await supabase.from('conversation_members').select('conversation_id').eq('user_id',session.user.id)
-      let found=null
-      for(const row of existing||[]) {
-        const {data:members}=await supabase.from('conversation_members').select('user_id').eq('conversation_id',row.conversation_id)
-        if(members?.length===2 && members.some(m=>m.user_id===person.id)) { found=row.conversation_id; break }
-      }
-      if(!found) {
-        const {data:conversationId,error}=await supabase.rpc('humsfr_create_direct_conversation',{p_other_user_id:person.id})
-        if(error) throw error
-        found=conversationId
-      }
-      setActive({...person,conversation_id:found}); setTab('messages')
-    } catch(err) { setNotice(err.message || 'Could not start chat.') }
-    finally { setBusy(false) }
-  }
-  useEffect(()=>{
-    if(!active || !session) return
-    let channel
-    let alive=true
-    async function load() {
-      const {data,error}=await supabase.from('messages').select('id,sender_id,body,created_at').eq('conversation_id',active.conversation_id).order('created_at',{ascending:true}).limit(100)
-      if(error) setNotice(error.message); else if(alive) setMessages(data||[])
-      channel=supabase.channel('chat-'+active.conversation_id)
-        .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'conversation_id=eq.'+active.conversation_id},payload=>{
-          setMessages(old=>old.some(m=>m.id===payload.new.id)?old:[...old,payload.new])
-        }).subscribe()
-    }
-    load()
-    return ()=>{alive=false; if(channel) supabase.removeChannel(channel)}
-  },[active,session])
-  async function sendMessage(e) {
-    e.preventDefault()
-    const body=draft.trim()
-    if(!body || !active) return
-    if(containsPersonal(body)) { setNotice('HUMSFR does not allow contact details, links, social IDs, payment details or personal information.'); return }
-    setDraft('')
-    const {error}=await supabase.from('messages').insert({conversation_id:active.conversation_id,sender_id:session.user.id,body})
-    if(error) { setDraft(body); setNotice(error.message) } else setNotice('')
-  }
-  async function submitReport() {
-    if(!reporting) return
-    const {error}=await supabase.from('reports').insert({reporter_id:session.user.id,target_user_id:reporting.id,reason:'Policy violation',details:'Reported from profile/chat.'})
-    setNotice(error?'Could not submit report.':'Report submitted for review.')
-    setReporting(null)
-  }
-  const visiblePeople=useMemo(()=>people.filter(p=>p.display_name?.toLowerCase().includes(search.toLowerCase())),[people,search])
-  if(!supabase) return <main className="setup"><div className="brand-mark">H</div><h1>HUMSFR</h1><p>App configuration is not finished yet.</p><p>Add the Supabase environment variables in Vercel to connect this app.</p></main>
-  if(!session) return <main className="auth-wrap"><section className="auth-card"><div className="brand-mark">H</div><div className="eyebrow">YOUR PEOPLE. YOUR SPACE.</div><h1>Find your <span>people.</span></h1><p className="muted">A calmer place to meet and connect.</p>
-    <div className="switch"><button className={mode==='login'?'selected':''} onClick={()=>setMode('login')}>Sign in</button><button className={mode==='signup'?'selected':''} onClick={()=>setMode('signup')}>Create account</button></div>
-    <form onSubmit={authenticate} className="auth-form">{mode==='signup'&&<label>Display name<input value={name} onChange={e=>setName(e.target.value)} placeholder="What should people call you?" maxLength={40} required /></label>}<label>Email for private login<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email" /></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} required autoComplete={mode==='signup'?'new-password':'current-password'} /></label><button className="primary" disabled={authBusy}>{authBusy?'Please wait…':mode==='signup'?'Create my account':'Sign in'} <span>→</span></button></form>
-    <div className="policy"><ShieldCheck size={16}/> No photos, videos, contact details, social IDs or payment details in public profiles or chats.</div>{notice&&<p className="notice">{notice}</p>}<p className="fine">Your login email is used privately for account access. It is not shown on your profile.</p>
-  </section></main>
-  return <div className="app-shell"><header className="topbar"><div className="brand"><div className="brand-mark small">H</div><div><b>HUMSFR</b><small>Find your people</small></div></div><div className="user-chip"><Avatar name={profile?.display_name}/><span>{profile?.display_name||'Member'}</span><button className="icon-btn" title="Sign out" onClick={()=>supabase.auth.signOut()}><LogOut size={17}/></button></div></header>
-    <main className="main"><section className="welcome"><div><div className="eyebrow">WELCOME TO YOUR SPACE</div><h1>Good connections<br/><span>start here.</span></h1><p>Discover people and build meaningful conversations.</p></div><div className="welcome-art"><div className="orb orb1"/><div className="orb orb2"/><Sparkles size={34}/></div></section>
-    {notice&&<div className="notice-bar"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={16}/></button></div>}
-    {tab==='discover'&&<section className="content"><div className="section-head"><div><h2>Discover people</h2><p>Say hello to someone new.</p></div><span className="count">{visiblePeople.length} members</span></div><div className="searchbox"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by display name"/></div><div className="people-grid">{visiblePeople.map(person=><article className="person-card" key={person.id}><Avatar name={person.display_name}/><h3>{person.display_name}</h3><p>HUMSFR member</p><button className="outline" disabled={busy} onClick={()=>startChat(person)}><MessageCircle size={16}/> Message</button><button className="report-link" onClick={()=>setReporting(person)}><Flag size={13}/> Report</button></article>)}</div>{visiblePeople.length===0&&<div className="empty"><Users size={28}/><b>No members to show yet</b><p>Invite a friend to join HUMSFR and start connecting.</p></div>}</section>}
-    {tab==='messages'&&<section className="content"><div className="section-head"><div><h2>Messages</h2><p>Text-only conversations.</p></div></div>{!active?<div className="empty"><MessageCircle size={28}/><b>Your conversations will appear here</b><p>Discover a member and tap Message to start a chat.</p><button className="outline" onClick={()=>setTab('discover')}>Explore members</button></div>:<div className="chat-card"><div className="chat-head"><button className="icon-btn" onClick={()=>setActive(null)}><ArrowLeft/></button><Avatar name={active.display_name}/><b>{active.display_name}</b><button className="report-link push" onClick={()=>setReporting(active)}><Flag size={14}/> Report</button></div><div className="chat-messages">{messages.map(m=><div key={m.id} className={'bubble '+(m.sender_id===session.user.id?'mine':'theirs')}><p>{m.body}</p><small>{new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</small></div>)}</div><form className="composer" onSubmit={sendMessage}><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Write a message…" maxLength={2000}/><button className="send-btn" disabled={!draft.trim()}><Send size={18}/></button></form><p className="chat-note"><ShieldCheck size={13}/> Contact details and links are not allowed.</p></div>}</section>}
-    {tab==='profile'&&<section className="content"><div className="section-head"><div><h2>Your profile</h2><p>Only your display name is public.</p></div></div><div className="profile-card"><Avatar name={profile?.display_name}/><h2>{profile?.display_name}</h2><p>HUMSFR member</p><div className="policy"><ShieldCheck size={16}/> Your email stays private and is used only for login.</div></div></section>}
-    </main><nav className="bottom-nav"><button className={tab==='discover'?'active':''} onClick={()=>{setTab('discover');setActive(null)}}><Compass/><span>Discover</span></button><button className={tab==='messages'?'active':''} onClick={()=>setTab('messages')}><MessageCircle/><span>Messages</span></button><button className={tab==='profile'?'active':''} onClick={()=>setTab('profile')}><Heart/><span>Profile</span></button></nav>
-    {reporting&&<div className="modal-backdrop"><div className="modal"><button className="icon-btn close" onClick={()=>setReporting(null)}><X/></button><Flag size={24}/><h3>Report {reporting.display_name}?</h3><p>Our moderation team can review this account for policy violations.</p><button className="primary" onClick={submitReport}>Submit report</button><button className="cancel" onClick={()=>setReporting(null)}>Cancel</button></div></div>}
+  useEffect(()=>{ if(!supabase)return; supabase.auth.getSession().then(({data})=>setSession(data.session)); const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s)); return ()=>subscription.unsubscribe() },[])
+  useEffect(()=>{ if(!session){setProfile(null);return} let live=true; (async()=>{const {data,error}=await supabase.from('profiles').select('id,display_name,bio').eq('id',session.user.id).maybeSingle(); if(error){setNotice(error.message);return} let p=data; if(!p){const display=(session.user.user_metadata?.display_name||session.user.email?.split('@')[0]||'Member').slice(0,40);const r=await supabase.from('profiles').insert({id:session.user.id,display_name:display}).select('id,display_name,bio').single();if(r.error){setNotice(r.error.message);return}p=r.data} if(live)setProfile(p)})();return()=>{live=false}},[session])
+  useEffect(()=>{if(session&&profile)loadPeople()},[session,profile])
+  useEffect(()=>{if(session&&tab==='messages')loadInbox()},[session,tab])
+  useEffect(()=>{if(!active||!session)return;let channel;let alive=true;(async()=>{const {data,error}=await supabase.from('messages').select('id,sender_id,body,created_at').eq('conversation_id',active.conversation_id).order('created_at',{ascending:true}).limit(100);if(error)setNotice(error.message);else if(alive)setMessages(data||[]);channel=supabase.channel('humsfr-'+active.conversation_id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'conversation_id=eq.'+active.conversation_id},p=>setMessages(old=>old.some(m=>m.id===p.new.id)?old:[...old,p.new])).subscribe()})();return()=>{alive=false;if(channel)supabase.removeChannel(channel)}},[active,session])
+  async function loadPeople(){const {data,error}=await supabase.from('profiles').select('id,display_name,bio').neq('id',session.user.id).order('created_at',{ascending:false}).limit(100);if(error)setNotice(error.message);else setPeople(data||[])}
+  async function authenticate(e){e.preventDefault();setBusy(true);setNotice('');try{if(!supabase)throw new Error('App configuration is missing.');if(mode==='signup'){if(name.trim().length<2)throw new Error('Enter a display name with at least 2 characters.');const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{data:{display_name:name.trim().slice(0,40)}}});if(error)throw error;if(!data.session)setNotice('Account created. Check your email to confirm, then sign in.');else setNotice('Welcome to HUMSFR!')}else{const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error)throw error}}catch(e){setNotice(e.message||'Could not continue.')}finally{setBusy(false)}}
+  async function startChat(person){setBusy(true);setNotice('');try{const {data:rows,error}=await supabase.from('conversation_members').select('conversation_id').eq('user_id',session.user.id);if(error)throw error;let id=null;for(const row of rows||[]){const {data:members}=await supabase.from('conversation_members').select('user_id').eq('conversation_id',row.conversation_id);if(members?.length===2&&members.some(m=>m.user_id===person.id)){id=row.conversation_id;break}}if(!id){const {data,error:rpcError}=await supabase.rpc('humsfr_create_direct_conversation',{p_other_user_id:person.id});if(rpcError)throw rpcError;id=data}setActive({...person,conversation_id:id});setMessages([]);setTab('messages')}catch(e){setNotice(e.message||'Could not start chat.')}finally{setBusy(false)}}
+  async function loadInbox(){setInboxLoading(true);try{const {data:rows,error}=await supabase.from('conversation_members').select('conversation_id').eq('user_id',session.user.id);if(error)throw error;const result=[];for(const row of rows||[]){const {data:members}=await supabase.from('conversation_members').select('user_id').eq('conversation_id',row.conversation_id);const other=members?.find(m=>m.user_id!==session.user.id);if(!other)continue;const {data:p}=await supabase.from('profiles').select('id,display_name,bio').eq('id',other.user_id).maybeSingle();if(p)result.push({...p,conversation_id:row.conversation_id})}setInbox(result)}catch(e){setNotice(e.message||'Could not load inbox.')}finally{setInboxLoading(false)}}
+  async function sendMessage(e){e.preventDefault();const body=draft.trim();if(!body||!active)return;if(containsPersonal(body)){setNotice('HUMSFR does not allow contact details, links, social IDs, payment details or personal information.');return}setDraft('');const {error}=await supabase.from('messages').insert({conversation_id:active.conversation_id,sender_id:session.user.id,body});if(error){setDraft(body);setNotice(error.message)}else setNotice('')}
+  async function submitReport(){if(!reporting)return;const {error}=await supabase.from('reports').insert({reporter_id:session.user.id,target_user_id:reporting.id,reason:'Policy violation',details:'Reported from HUMSFR profile.'});setNotice(error?'Could not submit report.':'Report submitted for review.');setReporting(null)}
+  const visiblePeople=useMemo(()=>people.filter(p=>(p.display_name||'').toLowerCase().includes(search.toLowerCase())&&(interest==='All'||(p.bio||'').toLowerCase().includes(interest.toLowerCase()))),[people,search,interest])
+  if(!supabase)return <main className="setup"><h1>HUMSFR</h1><p>Supabase configuration is missing.</p></main>
+  if(!session)return <main className="auth-wrap"><section className="auth-card"><div className="brand-mark">✦</div><div className="eyebrow">YOUR SPACE, YOUR PEOPLE</div><h1>Find your <span>people.</span></h1><p className="muted">A calmer place to meet and connect.</p><div className="switch"><button className={mode==='login'?'selected':''} onClick={()=>setMode('login')}>Sign in</button><button className={mode==='signup'?'selected':''} onClick={()=>setMode('signup')}>Create account</button></div><form onSubmit={authenticate} className="auth-form">{mode==='signup'&&<label>Display name<input value={name} onChange={e=>setName(e.target.value)} maxLength={40} required placeholder="What should people call you?"/></label>}<label>Private login email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email" placeholder="you@example.com"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} minLength={8} required autoComplete={mode==='signup'?'new-password':'current-password'} placeholder="At least 8 characters"/></label><button className="primary" disabled={busy}>{busy?'Please wait…':mode==='signup'?'Create my account':'Sign in'} <span>→</span></button></form>{notice&&<p className="notice">{notice}</p>}<div className="policy"><ShieldCheck size={16}/> No photos, videos, contact details, social IDs or payment details in profiles or chats.</div><p className="fine">Your email is private and used only for account access.</p></section></main>
+  return <div className="app-shell"><header className="topbar"><div className="brand"><div className="brand-mark small">✦</div><div><b>HUMSFR</b><small>Find your people</small></div></div><div className="topright"><button className="iconbtn" onClick={()=>setTab('notifications')}><Bell size={18}/></button><button className="user-chip" onClick={()=>setTab('profile')}><Avatar name={profile?.display_name}/><span>{profile?.display_name||'Member'}</span></button><button className="iconbtn" title="Sign out" onClick={()=>supabase.auth.signOut()}><LogOut size={17}/></button></div></header>
+  <div className="layout"><aside className="side"><div className="sidehint">MAIN MENU</div>{nav.slice(0,4).map(([id,label,Icon])=><button key={id} className={'navitem '+(tab===id?'active':'')} onClick={()=>{setTab(id);setActive(null)}}><Icon size={18}/>{label}</button>)}<div className="sidehint">YOUR HUMSFR</div>{nav.slice(4).map(([id,label,Icon])=><button key={id} className={'navitem '+(tab===id?'active':'')} onClick={()=>{setTab(id);setActive(null)}}><Icon size={18}/>{label}</button>)}</aside>
+  <main className="main">{notice&&<div className="notice-bar"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={16}/></button></div>}
+  {tab==='home'&&<><section className="welcome"><div><span className="pill">✦ YOUR SPACE, YOUR PEOPLE</span><h1>Hey, {profile?.display_name||'there'} <span className="gradient">👋</span></h1><p>A little hello can turn into a great connection.</p></div><span className="pill">● Your space is ready</span></section><section className="card hero"><span className="pill">✨ TODAY'S FEATURE</span><h1>Find your kind<br/><span className="gradient">of people.</span></h1><p>Join conversations, discover shared interests and make meaningful friendships — at your own pace.</p><button className="btn" onClick={()=>setTab('discover')}>Explore HUMSFR →</button></section><div className="sectionhead"><h2>Trending communities</h2><button className="link" onClick={()=>setTab('communities')}>See all →</button></div><div className="grid g2">{groups.slice(0,4).map(g=><div className="card community" key={g[0]}><div className="tileicon">{g[1]}</div><div className="meta"><h3>{g[0]}</h3><p>{g[2]}</p></div><button className={'join '+(joined.includes(g[0])?'joined':'')} onClick={()=>setNotice('Community membership will be enabled after its secure backend is added.')}>{joined.includes(g[0])?'Preview':'Explore'}</button></div>)}</div><div className="sectionhead"><h2>Live voice rooms</h2><button className="link" onClick={()=>setTab('rooms')}>View rooms →</button></div><div className="grid g2">{rooms.slice(0,2).map(r=><div className="card room" key={r[0]}><span className="pill">{r[2]} VOICE ROOM</span><h3>{r[0]}</h3><p className="small">{r[1]}</p><button className="btn secondary" onClick={()=>setTab('rooms')}>View room →</button></div>)}</div><div className="sectionhead"><h2>Play & connect</h2><button className="link" onClick={()=>setTab('games')}>All activities →</button></div><div className="grid g3">{activities.slice(0,3).map(a=><div className="card activity" key={a[1]}><div className="tileicon">{a[0]}</div><b>{a[1]}</b></div>)}</div></>}
+  {tab==='discover'&&<section><div className="welcome"><div><h1>Discover <span className="gradient">your circle.</span></h1><p>People who are part of HUMSFR.</p></div></div><input className="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="⌕ Search members by display name..."/><div className="chips">{['All','Music','Books','Gaming','Art','Poetry','Study','Movies'].map(x=><button key={x} className={'chip '+(interest===x?'active':'')} onClick={()=>setInterest(x)}>{x}</button>)}</div><div className="sectionhead"><h2>People you may like</h2><span className="small">{visiblePeople.length} MEMBERS</span></div><div className="card">{visiblePeople.map(p=><div className="listrow" key={p.id}><Avatar name={p.display_name}/><div className="grow"><b>{p.display_name}</b><p>{p.bio||'HUMSFR member'}</p></div><button className="join" disabled={busy} onClick={()=>startChat(p)}><MessageCircle size={15}/> Message</button><button className="link" onClick={()=>setReporting(p)}><Flag size={14}/></button></div>)}{visiblePeople.length===0&&<div className="empty">{people.length?'No matching members.':'No other members have joined yet.'}</div>}</div><div className="sectionhead"><h2>Popular communities</h2></div><div className="grid g2">{groups.slice(0,6).map(g=><div className="card community" key={g[0]}><div className="tileicon">{g[1]}</div><div className="meta"><h3>{g[0]}</h3><p>{g[2]}</p></div></div>)}</div></section>}
+  {tab==='communities'&&<section><div className="welcome"><div><h1>Your <span className="gradient">communities.</span></h1><p>Find a place for every side of you.</p></div></div><div className="grid g2">{groups.map(g=><div className="card" key={g[0]}><div className="community"><div className="tileicon">{g[1]}</div><div className="meta"><h3>{g[0]}</h3><p>{g[2]}</p></div></div><button className="join" onClick={()=>setNotice('Community join will be activated after secure community tables are added.')}>Join community +</button></div>)}</div></section>}
+  {tab==='messages'&&<section><div className="welcome"><div><h1>Your <span className="gradient">inbox.</span></h1><p>Conversations and good vibes.</p></div></div>{active?<div className="chat-card"><div className="chat-head"><button className="iconbtn" onClick={()=>setActive(null)}><ArrowLeft/></button><Avatar name={active.display_name}/><b>{active.display_name}</b><button className="link push" onClick={()=>setReporting(active)}><Flag size={14}/> Report</button></div><div className="chat-messages">{messages.map(m=><div key={m.id} className={'bubble '+(m.sender_id===session.user.id?'mine':'theirs')}><p>{m.body}</p><small>{new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div>)}</div><form className="composer" onSubmit={sendMessage}><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Write a message..." maxLength={2000}/><button className="send-btn" disabled={!draft.trim()}><Send size={18}/></button></form><p className="chat-note"><ShieldCheck size={13}/> Contact details, links and personal information are not allowed.</p></div>:<div className="card">{inboxLoading?'Loading conversations...':inbox.map(p=><div className="listrow" key={p.conversation_id}><Avatar name={p.display_name}/><div className="grow"><b>{p.display_name}</b><p>Open your conversation</p></div><button className="join" onClick={()=>{setActive(p);setMessages([])}}>Open</button></div>)}{!inboxLoading&&inbox.length===0&&<div className="empty">Your conversations will appear here. Discover a member and tap Message to start.</div>}</div>}</section>}
+  {tab==='rooms'&&<section><div className="welcome"><div><h1>Voice <span className="gradient">rooms.</span></h1><p>Drop in, listen, or request a turn to speak.</p></div><span className="pill">COMING SOON</span></div><div className="card"><Mic2/><h3>Live audio is not connected yet</h3><p className="muted">We will connect real-time voice rooms after the audio provider and room permissions are configured. No fake calls will be shown as live.</p></div><div className="grid g2">{rooms.map(r=><div className="card room" key={r[0]}><span className="pill">{r[2]} VOICE ROOM</span><h3>{r[0]}</h3><p className="small">{r[1]}</p><button className="btn secondary" disabled>Not active yet</button></div>)}</div></section>}
+  {tab==='games'&&<section><div className="welcome"><div><h1>Play & <span className="gradient">connect.</span></h1><p>Easy activities to break the ice.</p></div></div><div className="grid g2">{activities.map(a=><div className="card" key={a[1]}><div className="tileicon">{a[0]}</div><h3>{a[1]}</h3><p className="small">{a[2]}</p></div>)}</div></section>}
+  {tab==='wallet'&&<section><div className="welcome"><div><h1>Your <span className="gradient">wallet.</span></h1><p>Coins and account activity.</p></div><span className="pill">NOT ACTIVE</span></div><div className="card hero"><div className="small">AVAILABLE BALANCE</div><div className="balance">🪙 —</div><p>Wallet balance will appear after secure ledger and payment verification are connected.</p></div><div className="card"><Lock/><h3>Payments are not enabled</h3><p className="muted">No money or coins are being collected. Recharge will be enabled only after payment gateway verification and secure transaction records.</p></div></section>}
+  {tab==='gifts'&&<section><div className="welcome"><div><h1>Send <span className="gradient">kindness.</span></h1><p>Virtual gifts for your community.</p></div><span className="pill">COMING SOON</span></div><div className="grid g3">{[['🌹','Rose'],['💜','Heart'],['🧸','Teddy'],['💎','Diamond'],['👑','Crown'],['🚀','Rocket']].map(g=><div className="card gift" key={g[1]}><div>{g[0]}</div><b>{g[1]}</b><p className="small">Gift sending not active</p></div>)}</div></section>}
+  {tab==='notifications'&&<section><div className="welcome"><div><h1>What's <span className="gradient">new.</span></h1><p>Your HUMSFR activity.</p></div></div><div className="card empty">Notifications will appear here when activity notifications are connected.</div></section>}
+  {tab==='profile'&&<section><div className="welcome"><div><h1>Your <span className="gradient">profile.</span></h1><p>Show the world what makes you, you.</p></div></div><div className="card"><div className="profilehead"><Avatar name={profile?.display_name} size="large"/><div><h2>{profile?.display_name}</h2><p className="muted">{profile?.bio||'Making connections, one hello at a time ✨'}</p><span className="pill">HUMSFR member</span></div></div><p className="policy"><ShieldCheck size={16}/> Your login email stays private. No contact information is allowed on public profiles.</p></div><div className="card"><h3>Profile & privacy</h3><div className="setting"><span>Profile visibility</span><span className="small">Public display name only</span></div><div className="setting"><span>Location sharing</span><span className="pill">Off</span></div><div className="setting"><span>Safe messaging</span><span className="pill">Enabled</span></div></div></section>}
+  {tab==='settings'&&<section><div className="welcome"><div><h1>Settings & <span className="gradient">safety.</span></h1><p>Your account, your boundaries.</p></div></div><div className="card"><h3>Safety centre</h3><p className="muted">No images, videos, phone numbers, emails, social IDs, government IDs, addresses or payment details are allowed in profiles or messages.</p><button className="link" onClick={()=>supabase.auth.signOut()}>Log out →</button></div></section>}
+  </main></div><nav className="bottom-nav">{nav.slice(0,5).map(([id,label,Icon])=><button key={id} className={tab===id?'active':''} onClick={()=>{setTab(id);setActive(null)}}><Icon size={20}/><span>{label}</span></button>)}</nav>
+  {reporting&&<div className="modal-backdrop"><div className="modal"><button className="iconbtn close" onClick={()=>setReporting(null)}><X/></button><Flag size={24}/><h3>Report {reporting.display_name}?</h3><p>Our moderation team can review this account for policy violations.</p><button className="primary" onClick={submitReport}>Submit report</button><button className="cancel" onClick={()=>setReporting(null)}>Cancel</button></div></div>}
   </div>
 }
