@@ -269,12 +269,12 @@ export default function App() {
     if(!current||current.callId!==signal.call_id)return;
     if(signal.event_type==='answer'&&peerConnectionRef.current){
       await peerConnectionRef.current.setRemoteDescription(new RTCSessionDescription(signal.payload.description));
-      for(const candidate of pendingIceRef.current.splice(0)){try{await peerConnectionRef.current.addIceCandidate(new RTCIceCandidate(candidate))}catch{}}
+      const queued=pendingIceRef.current.filter(item=>item.callId===current.callId);pendingIceRef.current=pendingIceRef.current.filter(item=>item.callId!==current.callId);for(const item of queued){try{await peerConnectionRef.current.addIceCandidate(new RTCIceCandidate(item.candidate))}catch{}}
       const next={...current,status:'connecting'};callRef.current=next;setCall(next);
     }else if(signal.event_type==='ice-candidate'&&signal.payload?.candidate){
       if(peerConnectionRef.current?.remoteDescription){
         try{await peerConnectionRef.current.addIceCandidate(new RTCIceCandidate(signal.payload.candidate))}catch{}
-      }else pendingIceRef.current.push(signal.payload.candidate);
+      }else pendingIceRef.current.push({callId:signal.call_id,candidate:signal.payload.candidate});
     }else if(signal.event_type==='decline'){
       closeCallMedia();callRef.current=null;setCall(null);setCallError('The other member declined the call.');
     }else if(signal.event_type==='end'){
@@ -285,6 +285,13 @@ export default function App() {
     const next=!callMuted;setCallMuted(next);
     localStreamRef.current?.getAudioTracks().forEach(track=>{track.enabled=!next});
   }
+  async function checkMissedIncomingCall(){
+    if(!session?.user?.id||callRef.current)return;
+    const since=new Date(Date.now()-45000).toISOString();
+    const {data,error}=await supabase.from('humsfr_call_signals').select('*').eq('receiver_id',session.user.id).eq('event_type','offer').gte('created_at',since).order('created_at',{ascending:false}).limit(1).maybeSingle();
+    if(error){setCallError(error.message||'Could not check incoming calls.');return}
+    if(data&&!callRef.current)await handleCallSignal(data);
+  }
   useEffect(()=>{
     if(!session?.user?.id)return;
     callChannelReadyRef.current=false;
@@ -293,10 +300,12 @@ export default function App() {
         handleCallSignal(payload.new).catch(e=>setCallError(e.message||'Call connection error.'));
       }).subscribe((status,error)=>{
         callChannelReadyRef.current=status==='SUBSCRIBED';
+        if(status==='SUBSCRIBED')checkMissedIncomingCall();
         if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')setCallError(error?.message||'Call service connection failed. Reopen HUMSFR and try again.');
       });
     callChannelRef.current=channel;
-    return()=>{callChannelReadyRef.current=false;callChannelRef.current=null;supabase.removeChannel(channel);closeCallMedia();callRef.current=null;setCall(null)};
+    const missedCallPoll=setInterval(checkMissedIncomingCall,3000);
+    return()=>{clearInterval(missedCallPoll);callChannelReadyRef.current=false;callChannelRef.current=null;supabase.removeChannel(channel);closeCallMedia();callRef.current=null;setCall(null)};
   },[session?.user?.id]);
 
   async function submitReport(){if(!reporting)return;const {error}=await supabase.from('reports').insert({reporter_id:session.user.id,target_user_id:reporting.id,reason:'Policy violation',details:'Reported from HUMSFR profile.'});setNotice(error?'Could not submit report.':'Report submitted for review.');setReporting(null)}
