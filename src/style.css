@@ -435,3 +435,35 @@ body{background:#faf8fb;color:var(--h-ink);font-family:Inter,-apple-system,Blink
 
 /* Wallet recharge test preview */
 .recharge-card{margin:16px 0}.recharge-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.recharge-heading h3{margin:9px 0 3px;font-size:20px}.recharge-heading p{margin:0;font-size:12px}.recharge-coin{font-size:38px}.recharge-packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:17px 0}.recharge-pack{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:13px;border:1px solid #ffffff24;border-radius:12px;background:#ffffff08;color:#fff;text-align:left}.recharge-pack b{font-size:18px}.recharge-pack span{font-size:11px;color:#d2c4d7}.recharge-pack.selected{border-color:#f39bd0;background:#8d397c55;box-shadow:0 0 0 1px #f39bd055}.demo-payment{padding:15px;border:1px dashed #a77eae;border-radius:15px;background:#171321}.demo-payment-top{display:flex;justify-content:space-between;align-items:center;font-size:13px}.demo-tag{font-size:9px;font-weight:900;letter-spacing:1px;color:#ffd48b;border:1px solid #a87936;border-radius:20px;padding:5px 8px}.demo-qr{position:relative;width:166px;height:166px;margin:17px auto 12px;padding:12px;background:#fff;border:7px solid #fff;border-radius:9px;overflow:hidden}.demo-qr-grid{display:grid;grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(11,1fr);width:100%;height:100%;gap:2px}.demo-qr-grid i{display:block;border-radius:1px}.demo-qr>span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:#b42358;padding:6px 8px;border:2px solid #b42358;border-radius:5px;font-size:11px;font-weight:950;letter-spacing:1px;white-space:nowrap}.demo-pay-details{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}.demo-pay-details>b{font-size:24px}.demo-pay-details>span{font-size:12px;color:#f2d9ed}.demo-pay-details>small{font-size:10px;color:#ffcc9e}.demo-button{width:100%;margin-top:15px}.demo-warning{display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;color:#d6c5df;font-size:10px;line-height:1.5;margin:12px 0 0}.demo-warning svg{flex-shrink:0;color:#f4c1de}
+
+/* Global readability pass: make small UI copy easier to read on phones */
+:root{--muted:#c0bdcf}
+body{font-size:15px}
+small,.small,.fine,.meta p,.listrow p,.person-info p,.chat-note,.bubble small,
+.brand small,.sidehint,.member-status,.online-dot,.bottom-nav button,
+.navitem,.join,.chip,.pill,.policy,.notice,.notice-bar,.setting p{
+  font-size:12px;
+  font-weight:650;
+}
+.muted,.welcome p,.sectionhead p,.empty,.hero p,.meta p,.listrow p,
+.person-info p,.chat-note,.policy,.fine,.brand small,.sidehint{
+  color:#c5c2d2;
+  font-weight:600;
+}
+.auth-form label{font-size:14px;font-weight:700;color:#e2deec}
+.auth-form input,.search,.composer input{font-size:15px;font-weight:600}
+.navitem{font-size:14px;font-weight:750;color:#d0ccdc}
+.bottom-nav button{font-size:11px;font-weight:750;color:#c3bfd0}
+.sectionhead h2{font-weight:800}
+.card p,.setting,.listrow,.person-info,.meta{font-weight:600}
+.listrow p,.meta p,.person-info p{font-size:13px;line-height:1.5}
+.small,.fine,.brand small,.sidehint,.chat-note{font-size:12px;line-height:1.5}
+.pill,.chip,.join{font-size:12px;font-weight:800}
+button{font-weight:650}
+input::placeholder{opacity:1;color:#aaa6ba;font-weight:600}
+@media(max-width:780px){
+  body{font-size:15px}
+  .bottom-nav button{font-size:11px}
+  .listrow p,.meta p,.person-info p{font-size:13px}
+  .small,.fine,.chat-note,.brand small{font-size:12px}
+}
