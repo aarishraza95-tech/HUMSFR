@@ -471,3 +471,18 @@ input::placeholder{opacity:1;color:#aaa6ba;font-weight:600}
 /* HUMSFR first-recharge offer label */
 .recharge-pack em{font-style:normal;font-size:9px;font-weight:900;letter-spacing:.45px;color:#ffe0a3;background:#79552d66;border:1px solid #b98b4d;border-radius:20px;padding:4px 7px;margin-top:3px}
 .recharge-pack:first-child{border-color:#e9a65e;background:linear-gradient(145deg,#754b3b55,#8d397c55)}
+
+
+/* Female-only earnings and withdrawal */
+.withdrawal-card{margin:18px 0;border:1px solid rgba(220,170,255,.22);background:linear-gradient(145deg,rgba(91,50,122,.16),rgba(25,20,42,.92))}
+.withdrawal-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.withdrawal-stats>div{display:flex;flex-direction:column;gap:7px;padding:15px;border-radius:14px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08)}
+.withdrawal-stats small{font-size:13px;font-weight:700;color:var(--muted)}
+.withdrawal-stats b{font-size:20px;font-weight:850;color:#fff}
+.withdrawal-form{display:grid;gap:10px;margin-top:16px}
+.withdrawal-form label{font-size:14px;font-weight:750;color:#f4efff}
+.withdrawal-form input,.withdrawal-form select,.withdrawal-form textarea{width:100%;min-width:0;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(10,8,20,.72);color:#fff;font:inherit;font-size:15px}
+.withdrawal-form textarea{resize:vertical}
+.withdrawal-form .fine{line-height:1.55}
+.withdrawal-form button{width:100%;margin-top:5px}
+@media(max-width:480px){.withdrawal-stats b{font-size:17px}.withdrawal-stats>div{padding:12px}}
