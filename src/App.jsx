@@ -87,14 +87,9 @@ export default function App() {
         if(members?.length===2 && members.some(m=>m.user_id===person.id)) { found=row.conversation_id; break }
       }
       if(!found) {
-        const {data:conv,error}=await supabase.from('conversations').insert({kind:'direct',created_by:session.user.id}).select().single()
+        const {data:conversationId,error}=await supabase.rpc('humsfr_create_direct_conversation',{p_other_user_id:person.id})
         if(error) throw error
-        const {error:memberError}=await supabase.from('conversation_members').insert([
-          {conversation_id:conv.id,user_id:session.user.id,member_role:'owner'},
-          {conversation_id:conv.id,user_id:person.id,member_role:'member'}
-        ])
-        if(memberError) throw memberError
-        found=conv.id
+        found=conversationId
       }
       setActive({...person,conversation_id:found}); setTab('messages')
     } catch(err) { setNotice(err.message || 'Could not start chat.') }
