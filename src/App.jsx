@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { firebaseMessagingReady, getHumsfrPushToken } from './firebase'
-import { Home, Compass, Users, MessageCircle, Mic2, Gamepad2, Wallet, Gift, Bell, Settings, UserRound, Search, Send, LogOut, ShieldCheck, Flag, ArrowLeft, Sparkles, Coins, Lock, Heart, X } from 'lucide-react'
+import { Home, Compass, Users, MessageCircle, Mic2, Gamepad2, Wallet, Gift, Bell, Settings, UserRound, Search, Send, LogOut, ShieldCheck, Flag, ArrowLeft, Sparkles, Coins, Lock, Heart, X, Phone, PhoneOff, Mic, MicOff } from 'lucide-react'
 
 const groups = [
   ['Introverts','🌙','A quiet corner for thoughtful souls'],['Music','🎵','Share the songs that move you'],['Books','📚','Readers, stories and late-night pages'],['Gaming','🎮','Find your next co-op teammate'],['Art','🎨','Create, share and get inspired'],['Study','🧠','Focus together and grow together'],['Friendship','💜','Meet kind people at your own pace'],['Movies','🎬','For film lovers and storytellers'],['Poetry','✍️','Words, feelings and expression'],['Personal growth','🌱','Small steps, meaningful change']
@@ -33,6 +33,8 @@ export default function App() {
   const [gameSessions,setGameSessions]=useState([]),[notifications,setNotifications]=useState([])
   const [profileDraft,setProfileDraft]=useState({display_name:'',bio:'',language:'Hindi',interests:[],avatar_key:'violet-01'}),[savingProfile,setSavingProfile]=useState(false)
   const [editingProfile,setEditingProfile]=useState(false)
+  const [call,setCall]=useState(null),[callMuted,setCallMuted]=useState(false),[callError,setCallError]=useState('')
+  const callRef=useRef(null),peerConnectionRef=useRef(null),localStreamRef=useRef(null),remoteAudioRef=useRef(null),pendingIceRef=useRef([])
 
   useEffect(()=>{ if(!supabase)return; supabase.auth.getSession().then(({data})=>setSession(data.session)); const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s)); return ()=>subscription.unsubscribe() },[])
   useEffect(()=>{ if(!session){setProfile(null);return} let live=true; (async()=>{const {data,error}=await supabase.from('profiles').select('id,display_name,bio,avatar_key,language,interests,gender,verification_status').eq('id',session.user.id).maybeSingle(); if(error){setNotice(error.message);return} let p=data; if(!p){const display=(session.user.user_metadata?.display_name||session.user.email?.split('@')[0]||'Member').slice(0,40);const r=await supabase.from('profiles').insert({id:session.user.id,display_name:display,gender:session.user.user_metadata?.gender||null}).select('id,display_name,bio,gender,verification_status').single();if(r.error){setNotice(r.error.message);return}p=r.data} if(live)setProfile(p)})();return()=>{live=false}},[session])
@@ -145,6 +147,126 @@ export default function App() {
     },650);
   }
   async function sendMessage(e){e.preventDefault();const body=draft.trim();if(!body||!active)return;if(containsPersonal(body)){setNotice('HUMSFR does not allow contact details, links, social IDs, payment details or personal information.');return}if(typingTimerRef.current)clearTimeout(typingTimerRef.current);if(typingIdleTimerRef.current)clearTimeout(typingIdleTimerRef.current);supabase.from('conversation_members').update({is_typing:false}).eq('conversation_id',active.conversation_id).eq('user_id',session.user.id);const tempId='pending-'+Date.now();setDraft('');setNotice('');setMessages(old=>[...old,{id:tempId,sender_id:session.user.id,body,created_at:new Date().toISOString(),pending:true}]);const {data,error}=await supabase.from('messages').insert({conversation_id:active.conversation_id,sender_id:session.user.id,body}).select('id,sender_id,body,created_at,delivered_at,read_at').single();if(error){setMessages(old=>old.filter(m=>m.id!==tempId));setDraft(body);setNotice(error.message)}else setMessages(old=>old.map(m=>m.id===tempId?data:m))}
+
+  async function sendCallSignal(callInfo,eventType,payload={}){
+    const {error}=await supabase.from('humsfr_call_signals').insert({
+      call_id:callInfo.callId,conversation_id:callInfo.conversationId,
+      sender_id:session.user.id,receiver_id:callInfo.peerId,event_type:eventType,payload
+    });
+    if(error)throw error;
+  }
+  function closeCallMedia(){
+    if(peerConnectionRef.current){peerConnectionRef.current.onicecandidate=null;peerConnectionRef.current.ontrack=null;peerConnectionRef.current.close();peerConnectionRef.current=null}
+    if(localStreamRef.current){localStreamRef.current.getTracks().forEach(track=>track.stop());localStreamRef.current=null}
+    if(remoteAudioRef.current)remoteAudioRef.current.srcObject=null;
+    pendingIceRef.current=[];setCallMuted(false);
+  }
+  async function finishVoiceCall(eventType='end',notifyPeer=true){
+    const current=callRef.current;
+    if(current&&notifyPeer){try{await sendCallSignal(current,eventType,{})}catch(e){setCallError(e.message||'Call signal could not be sent.')}}
+    closeCallMedia();callRef.current=null;setCall(null);
+  }
+  function createVoicePeer(current){
+    const pc=new RTCPeerConnection({iceServers:[
+      {urls:'stun:stun.l.google.com:19302'},
+      {urls:'stun:stun1.l.google.com:19302'}
+    ]});
+    peerConnectionRef.current=pc;
+    pc.onicecandidate=event=>{
+      if(event.candidate){
+        const latest=callRef.current;
+        if(latest?.callId===current.callId){
+          sendCallSignal(latest,'ice-candidate',{candidate:event.candidate.toJSON()}).catch(e=>setCallError(e.message||'Network signal failed.'));
+        }
+      }
+    };
+    pc.ontrack=event=>{
+      if(remoteAudioRef.current){
+        remoteAudioRef.current.srcObject=event.streams[0];
+        remoteAudioRef.current.play().catch(()=>setCallError('Tap the call screen once to enable speaker audio.'));
+      }
+    };
+    pc.onconnectionstatechange=()=>{
+      if(pc.connectionState==='connected'){
+        const latest=callRef.current;
+        if(latest?.callId===current.callId){const next={...latest,status:'connected'};callRef.current=next;setCall(next);setCallError('')}
+      }else if(pc.connectionState==='failed'){
+        setCallError('Connection failed. Check your internet or try again on another network.');
+      }
+    };
+    return pc;
+  }
+  async function startVoiceCall(){
+    if(!active||callRef.current)return;
+    if(!navigator.mediaDevices?.getUserMedia){setCallError('Microphone calls need HTTPS and a browser that supports audio calling.');return}
+    try{
+      setCallError('');
+      const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+      localStreamRef.current=stream;
+      const current={callId:crypto.randomUUID(),conversationId:active.conversation_id,peerId:active.id,peerName:active.display_name||'HUMSFR member',status:'calling',role:'caller'};
+      callRef.current=current;setCall(current);
+      const pc=createVoicePeer(current);
+      stream.getTracks().forEach(track=>pc.addTrack(track,stream));
+      const offer=await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await sendCallSignal(current,'offer',{description:pc.localDescription.toJSON()});
+    }catch(e){closeCallMedia();callRef.current=null;setCall(null);setCallError(e.message||'Could not start the voice call. Allow microphone access and try again.')}
+  }
+  async function acceptVoiceCall(){
+    const current=callRef.current;
+    if(!current||current.role!=='receiver'||!current.offer)return;
+    try{
+      setCallError('');
+      const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+      localStreamRef.current=stream;
+      const pc=createVoicePeer(current);
+      await pc.setRemoteDescription(new RTCSessionDescription(current.offer));
+      stream.getTracks().forEach(track=>pc.addTrack(track,stream));
+      const answer=await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      const next={...current,status:'connecting'};
+      callRef.current=next;setCall(next);
+      await sendCallSignal(next,'answer',{description:pc.localDescription.toJSON()});
+      for(const candidate of pendingIceRef.current.splice(0)){try{await pc.addIceCandidate(new RTCIceCandidate(candidate))}catch{}}
+    }catch(e){setCallError(e.message||'Could not accept the call. Check microphone permission.')}
+  }
+  async function handleCallSignal(signal){
+    if(signal.event_type==='offer'){
+      if(callRef.current)return;
+      const {data:peer}=await supabase.from('profiles').select('id,display_name,gender').eq('id',signal.sender_id).maybeSingle();
+      const incoming={callId:signal.call_id,conversationId:signal.conversation_id,peerId:signal.sender_id,peerName:peer?.display_name||'HUMSFR member',status:'incoming',role:'receiver',offer:signal.payload?.description};
+      callRef.current=incoming;setCall(incoming);setCallError('');
+      return;
+    }
+    const current=callRef.current;
+    if(!current||current.callId!==signal.call_id)return;
+    if(signal.event_type==='answer'&&peerConnectionRef.current){
+      await peerConnectionRef.current.setRemoteDescription(new RTCSessionDescription(signal.payload.description));
+      for(const candidate of pendingIceRef.current.splice(0)){try{await peerConnectionRef.current.addIceCandidate(new RTCIceCandidate(candidate))}catch{}}
+      const next={...current,status:'connecting'};callRef.current=next;setCall(next);
+    }else if(signal.event_type==='ice-candidate'&&signal.payload?.candidate){
+      if(peerConnectionRef.current?.remoteDescription){
+        try{await peerConnectionRef.current.addIceCandidate(new RTCIceCandidate(signal.payload.candidate))}catch{}
+      }else pendingIceRef.current.push(signal.payload.candidate);
+    }else if(signal.event_type==='decline'){
+      closeCallMedia();callRef.current=null;setCall(null);setCallError('The other member declined the call.');
+    }else if(signal.event_type==='end'){
+      closeCallMedia();callRef.current=null;setCall(null);setCallError('Call ended.');
+    }
+  }
+  function toggleCallMute(){
+    const next=!callMuted;setCallMuted(next);
+    localStreamRef.current?.getAudioTracks().forEach(track=>{track.enabled=!next});
+  }
+  useEffect(()=>{
+    if(!session?.user?.id)return;
+    const channel=supabase.channel('humsfr-call-inbox:'+session.user.id)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'humsfr_call_signals',filter:'receiver_id=eq.'+session.user.id},payload=>{
+        handleCallSignal(payload.new).catch(e=>setCallError(e.message||'Call connection error.'));
+      }).subscribe();
+    return()=>{supabase.removeChannel(channel);closeCallMedia();callRef.current=null;setCall(null)};
+  },[session?.user?.id]);
+
   async function submitReport(){if(!reporting)return;const {error}=await supabase.from('reports').insert({reporter_id:session.user.id,target_user_id:reporting.id,reason:'Policy violation',details:'Reported from HUMSFR profile.'});setNotice(error?'Could not submit report.':'Report submitted for review.');setReporting(null)}
   const visiblePeople=useMemo(()=>people.filter(p=>(p.display_name||'').toLowerCase().includes(search.toLowerCase())&&(interest==='All'||(p.bio||'').toLowerCase().includes(interest.toLowerCase()))),[people,search,interest])
   if(!supabase)return <main className="setup"><h1>HUMSFR</h1><p>Supabase configuration is missing.</p></main>
@@ -206,7 +328,7 @@ export default function App() {
       {(friendView==='followers'?followerRows:followingRows).length===0&&<div className="empty">{friendLoading?'Loading…':friendView==='followers'?'No followers yet.':'You are not following anyone yet.'}</div>}
     </div>}
   </section>}{tab==='communities'&&<section><div className="welcome"><div><h1>Your <span className="gradient">communities.</span></h1><p>Join interest groups and find your people.</p></div><span className="pill">{myCommunityIds.length} JOINED</span></div><div className="grid g2">{communities.map(c=><div className="card" key={c.id}><div className="community"><div className="tileicon">{c.emoji}</div><div className="meta"><h3>{c.name}</h3><p>{c.description}</p><small className="small">{c.category}</small></div></div><button className={'join '+(myCommunityIds.includes(c.id)?'joined':'')} onClick={()=>toggleCommunity(c)}>{myCommunityIds.includes(c.id)?'✓ Joined':'Join community +'}</button></div>)}{communities.length===0&&<div className="card empty">Loading communities…</div>}</div></section>}
-  {tab==='messages'&&<section><div className="welcome"><div><h1>Your <span className="gradient">inbox.</span></h1><p>Conversations and good vibes.</p></div></div>{active?<div className="chat-card"><div className="chat-head"><button className="iconbtn" onClick={()=>setActive(null)}><ArrowLeft/></button><Avatar name={active.display_name} gender={active.gender}/><b>{active.display_name}</b><button className="link push" onClick={()=>setReporting(active)}><Flag size={14}/> Report</button></div><div className="chat-messages">{messages.map((m,i)=><div key={m.id} className={'bubble '+(m.sender_id===session.user.id?'mine':'theirs')}><p>{m.body}</p><small>{new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}{m.sender_id===session.user.id?(m.read_at?<span style={{color:'#38bdf8',fontWeight:800}}> · ✓✓</span>:<span style={{color:'#a1a1aa',fontWeight:800}}> · ✓</span>):''}</small></div>)}{otherTyping&&<div className="bubble theirs typing-message" role="status" aria-label="Typing"><span className="typing-bubble"><i></i><i></i><i></i></span></div>}</div><form className="composer" onSubmit={sendMessage}><input value={draft} onChange={e=>handleDraftChange(e.target.value)} placeholder="Write a message..." maxLength={2000}/><button className="send-btn" disabled={!draft.trim()}><Send size={18}/></button></form><p className="chat-note"><ShieldCheck size={13}/> Contact details, links and personal information are not allowed.</p></div>:<div className="card">{inboxLoading?'Loading conversations...':inbox.map(p=><div className="listrow" key={p.conversation_id}><Avatar name={p.display_name}/><div className="grow"><b>{p.display_name}</b><p>Open your conversation</p></div><button className="join" onClick={()=>{setActive(p);setMessages([])}}>Open</button></div>)}{!inboxLoading&&inbox.length===0&&<div className="empty">Your conversations will appear here. Discover a member and tap Message to start.</div>}</div>}</section>}
+  {tab==='messages'&&<section><div className="welcome"><div><h1>Your <span className="gradient">inbox.</span></h1><p>Conversations and good vibes.</p></div></div>{active?<div className="chat-card"><div className="chat-head"><button className="iconbtn" onClick={()=>setActive(null)}><ArrowLeft/></button><Avatar name={active.display_name} gender={active.gender}/><b>{active.display_name}</b><button className="iconbtn" title="Voice call" onClick={startVoiceCall} disabled={Boolean(call)}><Phone size={17}/></button><button className="link push" onClick={()=>setReporting(active)}><Flag size={14}/> Report</button></div><div className="chat-messages">{messages.map((m,i)=><div key={m.id} className={'bubble '+(m.sender_id===session.user.id?'mine':'theirs')}><p>{m.body}</p><small>{new Date(m.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}{m.sender_id===session.user.id?(m.read_at?<span style={{color:'#38bdf8',fontWeight:800}}> · ✓✓</span>:<span style={{color:'#a1a1aa',fontWeight:800}}> · ✓</span>):''}</small></div>)}{otherTyping&&<div className="bubble theirs typing-message" role="status" aria-label="Typing"><span className="typing-bubble"><i></i><i></i><i></i></span></div>}</div><form className="composer" onSubmit={sendMessage}><input value={draft} onChange={e=>handleDraftChange(e.target.value)} placeholder="Write a message..." maxLength={2000}/><button className="send-btn" disabled={!draft.trim()}><Send size={18}/></button></form><p className="chat-note"><ShieldCheck size={13}/> Contact details, links and personal information are not allowed.</p></div>:<div className="card">{inboxLoading?'Loading conversations...':inbox.map(p=><div className="listrow" key={p.conversation_id}><Avatar name={p.display_name}/><div className="grow"><b>{p.display_name}</b><p>Open your conversation</p></div><button className="join" onClick={()=>{setActive(p);setMessages([])}}>Open</button></div>)}{!inboxLoading&&inbox.length===0&&<div className="empty">Your conversations will appear here. Discover a member and tap Message to start.</div>}</div>}</section>}
   {tab==='rooms'&&<section><div className="welcome"><div><h1>Voice <span className="gradient">rooms.</span></h1><p>Discover rooms, radio and community conversations.</p></div><span className="pill">AUDIO SETUP PENDING</span></div><div className="card"><h3>Create a room</h3><form className="auth-form" onSubmit={createRoom}><label>Room name<input value={roomTitle} onChange={e=>setRoomTitle(e.target.value)} maxLength={70} placeholder="Late Night Lounge" required/></label><label>Short description<input value={roomDescription} onChange={e=>setRoomDescription(e.target.value)} maxLength={240} placeholder="What will people talk about?"/></label><label>Room type<select value={roomType} onChange={e=>setRoomType(e.target.value)}><option value="voice">Voice room</option><option value="radio">HUMSFR Radio</option><option value="making">Making room</option><option value="game">Game room</option></select></label><button className="primary">Create room</button></form></div><div className="sectionhead"><h2>Open rooms</h2><span className="small">{roomList.length} ROOMS</span></div><div className="grid g2">{roomList.map(r=><div className="card room" key={r.id}><span className="pill">{r.room_type.toUpperCase()} · {r.status.toUpperCase()}</span><h3>{r.title}</h3><p className="small">{r.description||'Come in and say hello.'}</p><button className="join" onClick={()=>joinRoom(r)}>Join room lobby</button></div>)}{roomList.length===0&&<div className="card empty">No rooms yet. Create the first HUMSFR room.</div>}</div><p className="chat-note"><ShieldCheck size={13}/> Room listings and memberships work. Real-time microphone/audio streaming still needs a voice provider integration.</p></section>}
   {tab==='games'&&<section><div className="welcome"><div><h1>Play & <span className="gradient">connect.</span></h1><p>Create a game lobby and invite another member.</p></div></div><div className="grid g2">{[['🎭','dumsharas','Dumsharas'],['🧠','trivia','Quick trivia'],['🔤','word-chain','Word chain'],['🎲','ludo','Ludo'],['🏏','cricket','Cricket'],['🎯','bottle-shoot','Bottle shoot']].map(g=><div className="card" key={g[1]}><div className="tileicon">{g[0]}</div><h3>{g[2]}</h3><p className="small">Create a waiting room for this game.</p><button className="join" onClick={()=>createGameSession(g[1])}>Create game lobby</button></div>)}</div><div className="sectionhead"><h2>Game lobbies</h2><span className="small">{gameSessions.length} OPEN</span></div><div className="card">{gameSessions.map(g=><div className="listrow" key={g.id}><div className="tileicon">🎮</div><div className="grow"><b>{g.game_type.replaceAll('-',' ')}</b><p>{g.status} · {new Date(g.created_at).toLocaleString()}</p></div><button className="join" onClick={()=>joinGame(g)}>Join</button></div>)}{gameSessions.length===0&&<div className="empty">No open games. Start the first lobby.</div>}</div><p className="chat-note">Game lobby creation and joining are connected. Turn-based gameplay and multiplayer game engines are still pending.</p></section>}
   {tab==='wallet'&&<section><div className="welcome"><div><h1>Your <span className="gradient">wallet.</span></h1><p>Coins and account activity.</p></div><span className="pill">NOT ACTIVE</span></div><div className="card hero"><div className="small">AVAILABLE BALANCE</div><div className="balance">🪙 —</div><p>Wallet balance will appear after secure ledger and payment verification are connected.</p></div><div className="card"><Lock/><h3>Payments are not enabled</h3><p className="muted">No money or coins are being collected. Recharge will be enabled only after payment gateway verification and secure transaction records.</p></div></section>}
@@ -222,6 +344,21 @@ export default function App() {
   </section>}
   {tab==='settings'&&<section><div className="welcome"><div><h1>Settings & <span className="gradient">safety.</span></h1><p>Your account, your boundaries.</p></div></div><div className="card"><h3>Safety centre</h3><p className="muted">No images, videos, phone numbers, emails, social IDs, government IDs, addresses or payment details are allowed in profiles or messages.</p><button className="link" onClick={()=>supabase.auth.signOut()}>Log out →</button></div></section>}
   </main></div><nav className="bottom-nav">{nav.slice(0,5).map(([id,label,Icon])=><button key={id} className={tab===id?'active':''} onClick={()=>{setTab(id);setActive(null)}}><Icon size={20}/><span>{label}</span></button>)}</nav>
+  {call&&<div className="modal-backdrop"><div className="modal" style={{maxWidth:390,textAlign:'center'}}>
+    <div style={{fontSize:42,marginBottom:8}}>📞</div>
+    <h3>{call.status==='incoming'?'Incoming voice call':call.status==='calling'?'Calling…':call.status==='connected'?'Voice call connected':'Connecting call…'}</h3>
+    <p>{call.peerName}</p>
+    <audio ref={remoteAudioRef} autoPlay playsInline/>
+    {callError&&<p className="notice">{callError}</p>}
+    {call.status==='incoming'?<div style={{display:'flex',gap:12,justifyContent:'center',marginTop:18}}>
+      <button className="primary" onClick={acceptVoiceCall}><Phone size={16}/> Accept</button>
+      <button className="cancel" onClick={()=>finishVoiceCall('decline',true)}><PhoneOff size={16}/> Decline</button>
+    </div>:<div style={{display:'flex',gap:12,justifyContent:'center',marginTop:18}}>
+      <button className="cancel" onClick={toggleCallMute}>{callMuted?<MicOff size={16}/>:<Mic size={16}/>} {callMuted?'Unmute':'Mute'}</button>
+      <button className="primary" onClick={()=>finishVoiceCall('end',true)}><PhoneOff size={16}/> End call</button>
+    </div>}
+    <p className="fine" style={{marginTop:14}}>Keep this screen open during the call. Microphone access is required.</p>
+  </div></div>}
   {reporting&&<div className="modal-backdrop"><div className="modal"><button className="iconbtn close" onClick={()=>setReporting(null)}><X/></button><Flag size={24}/><h3>Report {reporting.display_name}?</h3><p>Our moderation team can review this account for policy violations.</p><button className="primary" onClick={submitReport}>Submit report</button><button className="cancel" onClick={()=>setReporting(null)}>Cancel</button></div></div>}
   </div>
 }
