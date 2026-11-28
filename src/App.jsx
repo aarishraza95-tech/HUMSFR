@@ -402,7 +402,7 @@ export default function App() {
     {(ownerPinState==='setup'||ownerPinState==='verify')&&<form className="card auth-form" onSubmit={submitOwnerPin} style={{maxWidth:420,margin:'18px auto'}}>
       <div style={{textAlign:'center',fontSize:34}}>🔐</div><h2>{ownerPinState==='setup'?'Set your 4-digit Secret PIN':'Enter your Secret PIN'}</h2>
       <p className="muted">{ownerPinState==='setup'?'Only you know this PIN. It is stored securely as a one-way hash.':'Owner access unlocks for 15 minutes after successful verification.'}</p>
-      <label>4-digit PIN<input inputMode="numeric" type="password" pattern="[0-9]{4}" maxLength={4} autoComplete="off" value={ownerPin} onChange={e=>setOwnerPin(e.target.value.replace(/\\D/g,'').slice(0,4))} placeholder="••••" required/></label>
+      <label>4-digit PIN<input inputMode="numeric" type="password" pattern="[0-9]{4}" maxLength={4} autoComplete="off" value={ownerPin} onChange={e=>setOwnerPin(e.target.value.replace(/\D/g,'').slice(0,4))} placeholder="••••" required/></label>
       <button className="primary" disabled={ownerPinBusy||ownerPin.length!==4}>{ownerPinBusy?'Please wait…':ownerPinState==='setup'?'Save Secret PIN':'Unlock Owner Panel'}</button>
     </form>}
     {ownerPinState==='unlocked'&&<></>}
