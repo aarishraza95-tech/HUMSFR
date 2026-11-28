@@ -91,28 +91,26 @@ export default function App() {
   async function uploadProfileAvatar(file){
     if(!file||!session)return;
     if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setNotice('Please choose a JPG, PNG or WEBP photo.');return}
-    if(file.size>8*1024*1024){setNotice('Photo must be under 8 MB.');return}
-    setAvatarUploading(true);
+    if(file.size>5*1024*1024){setNotice('Photo must be under 5 MB.');return}
+    setAvatarUploading(true);setNotice('AI is transforming your photo into an '+(avatarStyle==='anime'?'anime':'cartoon')+' avatar…');
     try{
-      const bitmap=await createImageBitmap(file),canvas=document.createElement('canvas'),size=512;
-      canvas.width=size;canvas.height=size;
-      const ctx=canvas.getContext('2d',{willReadFrequently:true});
-      const scale=Math.max(size/bitmap.width,size/bitmap.height),w=bitmap.width*scale,h=bitmap.height*scale;
-      ctx.drawImage(bitmap,(size-w)/2,(size-h)/2,w,h);bitmap.close();
-      const pixels=ctx.getImageData(0,0,size,size),d=pixels.data,levels=avatarStyle==='anime'?6:4;
-      for(let i=0;i<d.length;i+=4){for(let c=0;c<3;c++){const v=d[i+c]/255,poster=Math.round(v*(levels-1))/(levels-1);d[i+c]=Math.max(0,Math.min(255,Math.round((poster-.5)*1.22*255+128)))}}
-      ctx.putImageData(pixels,0,0);
-      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.88));
-      if(!blob)throw new Error('Could not process this photo.');
-      const path=session.user.id+'/'+Date.now()+'.jpg';
-      const {error:upErr}=await supabase.storage.from('humsfr-avatars').upload(path,blob,{contentType:'image/jpeg',upsert:true});
+      const bytes=new Uint8Array(await file.arrayBuffer());let binary='';
+      for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+      const image_base64=btoa(binary);
+      const {data:converted,error:convertError}=await supabase.functions.invoke('humsfr-anime-avatar',{body:{image_base64,mime_type:file.type,style:avatarStyle}});
+      if(convertError)throw convertError;
+      if(!converted?.image_base64)throw new Error(converted?.error||'AI conversion did not return an image.');
+      const output=Uint8Array.from(atob(converted.image_base64),c=>c.charCodeAt(0));
+      const blob=new Blob([output],{type:converted.content_type||'image/png'});
+      const path=session.user.id+'/'+Date.now()+'-anime.png';
+      const {error:upErr}=await supabase.storage.from('humsfr-avatars').upload(path,blob,{contentType:blob.type,upsert:true});
       if(upErr)throw upErr;
       const {data:publicData}=supabase.storage.from('humsfr-avatars').getPublicUrl(path),avatar_url=publicData.publicUrl;
       const {data,error}=await supabase.from('profiles').update({avatar_url,updated_at:new Date().toISOString()}).eq('id',session.user.id).select('id,display_name,bio,avatar_key,avatar_url,language,interests').single();
       if(error)throw error;
       setProfile(data);setProfileDraft(old=>({...old,avatar_url}));
-      setNotice('Avatar updated in '+(avatarStyle==='anime'?'anime':'cartoon')+' style.');
-    }catch(e){setNotice('Avatar upload failed: '+(e.message||'Please try again.'))}
+      setNotice('Your AI '+(avatarStyle==='anime'?'anime':'cartoon')+' avatar is now on your profile!');
+    }catch(e){setNotice('Avatar conversion failed: '+(e.message||'Please try again.'))}
     finally{setAvatarUploading(false)}
   }
   async function saveProfile(e){e.preventDefault();const display_name=profileDraft.display_name.trim(),bio=profileDraft.bio.trim();if(display_name.length<2)return setNotice('Display name must be at least 2 characters.');if(containsPersonal(display_name+' '+bio))return setNotice('Contact details and personal information are not allowed in profiles.');setSavingProfile(true);const {data,error}=await supabase.from('profiles').update({display_name,bio,language:profileDraft.language,interests:profileDraft.interests,avatar_key:profileDraft.avatar_key,updated_at:new Date().toISOString()}).eq('id',session.user.id).select('id,display_name,bio,avatar_key,avatar_url,language,interests').single();if(error)setNotice(error.message);else{setProfile(data);setNotice('Profile updated successfully.')}setSavingProfile(false)}
