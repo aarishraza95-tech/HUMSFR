@@ -1,0 +1,10 @@
+{
+  "name": "HUMSFR — Find your people",
+  "short_name": "HUMSFR",
+  "description": "Meet people and make meaningful connections.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080a19",
+  "theme_color": "#090817"
+}
