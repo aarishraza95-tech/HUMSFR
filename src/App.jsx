@@ -43,24 +43,29 @@ export default function App() {
   return <div className="app-shell"><header className="topbar"><div className="brand"><div className="brand-mark small">✦</div><div><b>HUMSFR</b><small>Find your people</small></div></div><div className="topright"><button className="iconbtn" onClick={()=>setTab('notifications')}><Bell size={18}/></button><button className="user-chip" onClick={()=>setTab('profile')}><Avatar name={profile?.display_name}/><span>{profile?.display_name||'Member'}</span></button><button className="iconbtn" title="Sign out" onClick={()=>supabase.auth.signOut()}><LogOut size={17}/></button></div></header>
   <div className="layout"><aside className="side"><div className="sidehint">MAIN MENU</div>{nav.slice(0,4).map(([id,label,Icon])=><button key={id} className={'navitem '+(tab===id?'active':'')} onClick={()=>{setTab(id);setActive(null)}}><Icon size={18}/>{label}</button>)}<div className="sidehint">YOUR HUMSFR</div>{nav.slice(4).map(([id,label,Icon])=><button key={id} className={'navitem '+(tab===id?'active':'')} onClick={()=>{setTab(id);setActive(null)}}><Icon size={18}/>{label}</button>)}</aside>
   <main className="main">{notice&&<div className="notice-bar"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={16}/></button></div>}
-  {tab==='home'&&<section className="frnd-home">
-    <div className="home-welcome"><div><span className="home-kicker">HUMSFR • SOCIAL PLAYFIELD</span><h1>Namaste, {profile?.display_name||'friend'} 👋</h1><p>Find someone to talk to today.</p></div><button className="coin-pill" onClick={()=>setTab('wallet')}><Coins size={15}/> 0 Coins</button></div>
-    <button className="connect-hero" onClick={()=>setTab('discover')}><span className="connect-hero-tag">HUMSFR CONNECT</span><strong>Meet someone new.<br/>Start with a hello.</strong><span className="connect-hero-bottom">Find people to talk to <b>→</b></span><span className="hero-bubbles"><i>👩🏻</i><i>👨🏽</i><i>👩🏾</i></span></button>
-    <div className="home-section-title"><h2>Jump right in</h2></div>
-    <div className="feature-grid">
-      <button className="feature-tile feature-pink" onClick={()=>setTab('discover')}><span>💬</span><strong>Connect</strong><small>Meet new people</small><b>→</b></button>
-      <button className="feature-tile feature-violet" onClick={()=>setTab('rooms')}><span>🎙️</span><strong>Live Rooms</strong><small>Talk together</small><b>→</b></button>
-      <button className="feature-tile feature-yellow" onClick={()=>setTab('games')}><span>🎭</span><strong>Dumsharas</strong><small>Guess and play</small><b>→</b></button>
-      <button className="feature-tile feature-blue" onClick={()=>setTab('rooms')}><span>📻</span><strong>HUMSFR Radio</strong><small>Open mic & music</small><b>→</b></button>
+  {tab==='home'&&<section className="frnd-home connect-screen">
+    <div className="connect-screen-head">
+      <div><span className="home-kicker">HUMSFR</span><h1>Connect</h1><p>Meet people who match your vibe</p></div>
+      <button className="coin-pill" onClick={()=>setTab('wallet')}><Coins size={15}/> 0</button>
     </div>
-    <div className="home-section-title"><h2>People you can meet</h2><button onClick={()=>setTab('discover')}>See all <b>→</b></button></div>
-    <div className="member-strip">{visiblePeople.slice(0,10).map((p,i)=><button className="member-tile" key={p.id} onClick={()=>startChat(p)}><span className={'illustrated-avatar avatar-tone-'+(i%6)}>{['👩🏻‍🦰','👨🏽‍🦱','👩🏾','👨🏻','👩🏼‍🦱','👨🏾'][i%6]}</span><strong>{p.display_name}</strong><small>HUMSFR member</small><span className="member-connect">Say hello</span></button>)}{visiblePeople.length===0&&<div className="home-empty">New members will show up here when they join HUMSFR.</div>}</div>
-    <div className="home-section-title"><h2>Rooms happening on HUMSFR</h2><button onClick={()=>setTab('rooms')}>View all <b>→</b></button></div>
-    <div className="room-feature-list">{rooms.slice(0,3).map((r,i)=><button className="room-feature" key={r[0]} onClick={()=>setTab('rooms')}><span className={'room-cover room-cover-'+i}>{r[2]}</span><span className="room-feature-copy"><strong>{r[0]}</strong><small>{r[1]}</small><em>Voice room · Preview</em></span><b className="room-arrow">→</b></button>)}</div>
-    <div className="home-section-title"><h2>Play with your people</h2><button onClick={()=>setTab('games')}>All games <b>→</b></button></div>
-    <div className="game-strip">{activities.slice(0,4).map((a,i)=><button className="game-tile" key={a[1]} onClick={()=>setTab('games')}><span>{['🎲','🎭','🧠','🔤'][i]}</span><strong>{a[1]}</strong><small>Play together</small></button>)}</div>
-    <div className="home-section-title"><h2>Find your community</h2><button onClick={()=>setTab('communities')}>Explore <b>→</b></button></div>
-    <div className="community-strip">{groups.slice(0,4).map(g=><button className="community-chip-card" key={g[0]} onClick={()=>setTab('communities')}><span>{g[1]}</span><strong>{g[0]}</strong><small>{g[2]}</small></button>)}</div>
+    <div className="connect-tabs">
+      {['All','New','Music','Gaming','Study'].map((x,i)=><button key={x} className={'connect-tab '+((interest===(i===0?'All':x))?'selected':'')} onClick={()=>setInterest(i===0?'All':x)}>{x}</button>)}
+    </div>
+    <div className="connect-section-line"><h2>People to meet</h2><span>{visiblePeople.length} MEMBERS</span></div>
+    <div className="connect-people-grid">
+      {visiblePeople.slice(0,24).map((p,i)=><button className="connect-person" key={p.id} onClick={()=>startChat(p)}>
+        <span className={'connect-avatar avatar-tone-'+(i%6)}><i>{['👩🏻','👨🏽','👩🏾','👨🏻','👩🏼','👨🏾'][i%6]}</i><b className="connect-online-dot"/></span>
+        <strong>{p.display_name}</strong><small>{p.bio||'HUMSFR member'}</small>
+        <span className="connect-person-action">Say hello <b>›</b></span>
+      </button>)}
+      {visiblePeople.length===0&&<div className="connect-empty"><span className="connect-empty-art">👥</span><strong>Your circle starts here</strong><p>New HUMSFR members will appear here when they join. Invite friends to grow the community.</p></div>}
+    </div>
+    <div className="connect-promo" onClick={()=>setTab('rooms')} role="button" tabIndex="0"><span>🎙️</span><div><strong>Live voice rooms</strong><small>Drop in and join the conversation</small></div><b>›</b></div>
+    <div className="connect-shortcuts">
+      <button onClick={()=>setTab('games')}><span>🎭</span><b>Dumsharas</b></button>
+      <button onClick={()=>setTab('rooms')}><span>📻</span><b>HUMSFR Radio</b></button>
+      <button onClick={()=>setTab('communities')}><span>💬</span><b>Communities</b></button>
+    </div>
     <div className="safe-note"><ShieldCheck size={16}/> Keep it friendly. Never share personal or contact details.</div>
   </section>}{tab==='discover'&&<section><div className="welcome"><div><h1>Discover <span className="gradient">your circle.</span></h1><p>People who are part of HUMSFR.</p></div></div><input className="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="⌕ Search members by display name..."/><div className="chips">{['All','Music','Books','Gaming','Art','Poetry','Study','Movies'].map(x=><button key={x} className={'chip '+(interest===x?'active':'')} onClick={()=>setInterest(x)}>{x}</button>)}</div><div className="sectionhead"><h2>People you may like</h2><span className="small">{visiblePeople.length} MEMBERS</span></div><div className="card">{visiblePeople.map(p=><div className="listrow" key={p.id}><Avatar name={p.display_name}/><div className="grow"><b>{p.display_name}</b><p>{p.bio||'HUMSFR member'}</p></div><button className="join" disabled={busy} onClick={()=>startChat(p)}><MessageCircle size={15}/> Message</button><button className="link" onClick={()=>setReporting(p)}><Flag size={14}/></button></div>)}{visiblePeople.length===0&&<div className="empty">{people.length?'No matching members.':'No other members have joined yet.'}</div>}</div><div className="sectionhead"><h2>Popular communities</h2></div><div className="grid g2">{groups.slice(0,6).map(g=><div className="card community" key={g[0]}><div className="tileicon">{g[1]}</div><div className="meta"><h3>{g[0]}</h3><p>{g[2]}</p></div></div>)}</div></section>}
   {tab==='communities'&&<section><div className="welcome"><div><h1>Your <span className="gradient">communities.</span></h1><p>Find a place for every side of you.</p></div></div><div className="grid g2">{groups.map(g=><div className="card" key={g[0]}><div className="community"><div className="tileicon">{g[1]}</div><div className="meta"><h3>{g[0]}</h3><p>{g[2]}</p></div></div><button className="join" onClick={()=>setNotice('Community join will be activated after secure community tables are added.')}>Join community +</button></div>)}</div></section>}
