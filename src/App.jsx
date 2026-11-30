@@ -462,19 +462,31 @@ export default function App() {
   </section>}
   {tab==='settings'&&<section><div className="welcome"><div><h1>Settings & <span className="gradient">safety.</span></h1><p>Your account, your boundaries.</p></div></div><div className="card"><h3>Safety centre</h3><p className="muted">No images, videos, phone numbers, emails, social IDs, government IDs, addresses or payment details are allowed in profiles or messages.</p><button className="link" onClick={()=>supabase.auth.signOut()}>Log out →</button></div></section>}
   </main></div><nav className="bottom-nav">{[['home','Home',Home],['messages','Chats',MessageCircle],['wallet','Wallet',Wallet],['gifts','Gifts',Gift],['profile','Profile',UserRound]].map(([id,label,Icon])=><button key={id} className={tab===id?'active':''} onClick={()=>{setTab(id);setActive(null)}}><Icon size={20}/><span>{label}</span></button>)}</nav>
-  {call&&<div className="modal-backdrop"><div className="modal" style={{maxWidth:390,textAlign:'center'}}>
-    <div style={{fontSize:42,marginBottom:8}}>{call.mediaType==='video'?'📹':'📞'}</div>
-    <h3>{call.status==='incoming'?'Incoming '+(call.mediaType==='video'?'video':'voice')+' call':call.status==='calling'?'Calling…':call.status==='connected'?(call.mediaType==='video'?'Video':'Voice')+' call connected':'Connecting call…'}</h3>
-    <p>{call.peerName}</p>
-    {call.mediaType==='video'&&<div style={{display:'grid',gap:8}}><video ref={remoteVideoRef} autoPlay playsInline style={{width:'100%',maxHeight:300,background:'#111',borderRadius:14,objectFit:'cover'}}/><video ref={localVideoRef} autoPlay muted playsInline style={{width:112,height:150,justifySelf:'end',background:'#111',borderRadius:12,objectFit:'cover'}}/></div>}<audio key={call.callId} ref={remoteAudioRef} autoPlay playsInline controls muted={false} preload="auto" style={{display:'block',width:'100%',maxWidth:280,height:42,margin:'8px auto',borderRadius:10}}/>
-    {call.mediaType==='audio'&&<button type="button" className="join" style={{margin:'8px auto'}} onClick={()=>{const audio=remoteAudioRef.current;if(audio){audio.muted=false;audio.volume=1;audio.play().catch(()=>setCallError('Audio playback was blocked by the browser. Check media permission and tap again.'));}}}>🔊 Enable speaker</button>}
-    {callError&&<p className="notice">{callError}</p>}
-    {call.status==='incoming'?<div style={{display:'flex',gap:12,justifyContent:'center',marginTop:18}}>
-      <button className="primary" onClick={acceptCall}>{call.mediaType==='video'?<Video size={16}/>:<Phone size={16}/>} Accept</button>      <button className="cancel" onClick={()=>finishVoiceCall('decline',true)}><PhoneOff size={16}/> Decline</button>
-    </div>:<div style={{display:'flex',gap:12,justifyContent:'center',marginTop:18}}>
-      <button className="cancel" onClick={toggleCallMute}>{callMuted?<MicOff size={16}/>:<Mic size={16}/>} {callMuted?'Unmute':'Mute'}</button>
-      {call.mediaType==='video'&&<button className="cancel" onClick={()=>{const off=!cameraOff;setCameraOff(off);localStreamRef.current?.getVideoTracks().forEach(t=>t.enabled=!off)}}>{cameraOff?<VideoOff size={16}/>:<Video size={16}/>} {cameraOff?'Camera on':'Camera off'}</button>}<button className="primary" onClick={()=>finishVoiceCall('end',true)}><PhoneOff size={16}/> End call</button>
+  {call&&call.mediaType==='video'&&<div className="ig-video-call">
+    <video className="ig-video-remote" ref={remoteVideoRef} autoPlay playsInline/>
+    {call.status==='incoming'&&<div className="ig-video-wait"><div className="ig-video-avatar">📹</div><h2>{call.peerName}</h2><p>Incoming video call</p></div>}
+    {call.status!=='incoming'&&<video className="ig-video-local" ref={localVideoRef} autoPlay muted playsInline/>}
+    <div className="ig-video-top"><div><b>{call.peerName}</b><span>{call.status==='connected'?'Connected':call.status==='calling'?'Calling…':'Connecting…'}</span></div><span className="ig-live-dot"/></div>
+    {callError&&<div className="ig-video-error">{callError}</div>}
+    <audio key={call.callId} ref={remoteAudioRef} autoPlay playsInline preload="auto" />
+    {call.status==='incoming'?<div className="ig-video-controls incoming">
+      <button className="ig-call-action decline" onClick={()=>finishVoiceCall('decline',true)}><PhoneOff/><span>Decline</span></button>
+      <button className="ig-call-action accept" onClick={acceptCall}><Video/><span>Accept</span></button>
+    </div>:<div className="ig-video-controls">
+      <button className={'ig-call-action '+(callMuted?'is-off':'')} onClick={toggleCallMute}>{callMuted?<MicOff/>:<Mic/>}<span>{callMuted?'Unmute':'Mute'}</span></button>
+      <button className={'ig-call-action '+(cameraOff?'is-off':'')} onClick={()=>{const off=!cameraOff;setCameraOff(off);localStreamRef.current?.getVideoTracks().forEach(t=>t.enabled=!off)}}>{cameraOff?<VideoOff/>:<Video/>}<span>{cameraOff?'Camera on':'Camera off'}</span></button>
+      <button className="ig-call-action decline" onClick={()=>finishVoiceCall('end',true)}><PhoneOff/><span>End</span></button>
     </div>}
+    <p className="ig-video-hint">Keep HUMSFR open during your video call</p>
+  </div>}
+  {call&&call.mediaType!=='video'&&<div className="modal-backdrop"><div className="modal" style={{maxWidth:390,textAlign:'center'}}>
+    <div style={{fontSize:42,marginBottom:8}}>📞</div>
+    <h3>{call.status==='incoming'?'Incoming voice call':call.status==='calling'?'Calling…':call.status==='connected'?'Voice call connected':'Connecting call…'}</h3>
+    <p>{call.peerName}</p>
+    <audio key={call.callId} ref={remoteAudioRef} autoPlay playsInline controls muted={false} preload="auto" style={{display:'block',width:'100%',maxWidth:280,height:42,margin:'8px auto',borderRadius:10}}/>
+    <button type="button" className="join" style={{margin:'8px auto'}} onClick={()=>{const audio=remoteAudioRef.current;if(audio){audio.muted=false;audio.volume=1;audio.play().catch(()=>setCallError('Audio playback was blocked. Tap again to enable speaker.'));}}}>🔊 Enable speaker</button>
+    {callError&&<p className="notice">{callError}</p>}
+    {call.status==='incoming'?<div style={{display:'flex',gap:12,justifyContent:'center',marginTop:18}}><button className="primary" onClick={acceptCall}><Phone size={16}/> Accept</button><button className="cancel" onClick={()=>finishVoiceCall('decline',true)}><PhoneOff size={16}/> Decline</button></div>:<div style={{display:'flex',gap:12,justifyContent:'center',marginTop:18}}><button className="cancel" onClick={toggleCallMute}>{callMuted?<MicOff size={16}/>:<Mic size={16}/>} {callMuted?'Unmute':'Mute'}</button><button className="primary" onClick={()=>finishVoiceCall('end',true)}><PhoneOff size={16}/> End call</button></div>}
     <p className="fine" style={{marginTop:14}}>Keep this screen open during the call. Microphone access is required.</p>
   </div></div>}
   {reporting&&<div className="modal-backdrop"><div className="modal"><button className="iconbtn close" onClick={()=>setReporting(null)}><X/></button><Flag size={24}/><h3>Report {reporting.display_name}?</h3><p>Our moderation team can review this account for policy violations.</p><button className="primary" onClick={submitReport}>Submit report</button><button className="cancel" onClick={()=>setReporting(null)}>Cancel</button></div></div>}
