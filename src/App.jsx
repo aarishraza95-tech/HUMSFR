@@ -79,10 +79,10 @@ export default function App() {
   }
   const isFollowing=person=>followRows.some(r=>r.follower_id===session?.user?.id&&r.following_id===person.id);
   const followsYou=person=>followRows.some(r=>r.follower_id===person.id&&r.following_id===session?.user?.id);
+  const canCommunicateWith=()=>true;
   const followerRows=followRows.filter(r=>r.following_id===session?.user?.id&&canCommunicateWith(people.find(p=>p.id===r.follower_id)?.gender));
   const followingRows=followRows.filter(r=>r.follower_id===session?.user?.id&&canCommunicateWith(people.find(p=>p.id===r.following_id)?.gender));
   const followProfile=id=>people.find(p=>p.id===id)||{id,display_name:'HUMSFR member'};
-  const canCommunicateWith=()=>true;
   async function loadCommunities(){const [{data:items,error},{data:mine}] = await Promise.all([supabase.from('humsfr_communities').select('*').order('name'),supabase.from('humsfr_community_members').select('community_id').eq('user_id',session.user.id)]);if(error)setNotice(error.message);else setCommunities(items||[]);setMyCommunityIds((mine||[]).map(x=>x.community_id))}
   async function toggleCommunity(c){const joined=myCommunityIds.includes(c.id);const result=joined?await supabase.from('humsfr_community_members').delete().eq('community_id',c.id).eq('user_id',session.user.id):await supabase.from('humsfr_community_members').insert({community_id:c.id,user_id:session.user.id});if(result.error)setNotice(result.error.message);else{setMyCommunityIds(old=>joined?old.filter(x=>x!==c.id):[...old,c.id]);setNotice(joined?'You left '+c.name+'.':'You joined '+c.name+'.')}}
   async function loadRooms(){const {data,error}=await supabase.from('humsfr_rooms').select('id,host_id,title,description,room_type,category,status,max_speakers,created_at,profiles:host_id(display_name)').neq('status','ended').order('created_at',{ascending:false}).limit(30);if(error){const fallback=await supabase.from('humsfr_rooms').select('*').neq('status','ended').order('created_at',{ascending:false}).limit(30);if(fallback.error)setNotice(fallback.error.message);else setRoomList(fallback.data||[])}else setRoomList(data||[])}
