@@ -486,3 +486,42 @@ input::placeholder{opacity:1;color:#aaa6ba;font-weight:600}
 .withdrawal-form .fine{line-height:1.55}
 .withdrawal-form button{width:100%;margin-top:5px}
 @media(max-width:480px){.withdrawal-stats b{font-size:17px}.withdrawal-stats>div{padding:12px}}
+
+
+/* Reference interface refresh — visual layer only; profile screen is intentionally excluded */
+.reference-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:190px;margin:18px 0 22px;padding:25px 24px;border:1px solid #38304f;border-radius:22px;background:linear-gradient(115deg,#262044 0%,#19182b 62%,#22213a 100%)}
+.reference-hero-copy{position:relative;z-index:1;max-width:520px}
+.reference-hero-copy>span{font-size:10px;letter-spacing:1.6px;font-weight:850;color:#c7b6ff}
+.reference-hero-copy h2{font-size:clamp(25px,4vw,36px);line-height:1.12;letter-spacing:-.8px;margin:12px 0 8px}
+.reference-hero-copy p{color:#bcb9ca;font-size:13px;margin:0 0 17px}
+.reference-hero-copy button{border:0;border-radius:12px;background:#7257c8;color:#fff;padding:12px 17px;font-weight:800}
+.reference-hero-art{display:flex;align-items:center;justify-content:center;gap:8px;min-width:150px}
+.reference-hero-art span{width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:#ffffff12;border:1px solid #ffffff18;font-size:29px}
+.reference-hero-art span:last-child{width:42px;height:42px;font-size:20px}
+.connect-screen-head h1{font-size:29px;letter-spacing:-.7px}
+.connect-screen-head p{color:#aaa8b8}
+.coin-pill{border-radius:12px;background:#211e30;border:1px solid #38304f;color:#e8ddff;padding:10px 13px;font-weight:800}
+.connect-tabs{display:flex;gap:8px;overflow:auto;padding:3px 0 13px}
+.connect-tab{border:1px solid #343144;background:#171722;color:#aaa8b8;border-radius:99px;padding:8px 14px;white-space:nowrap}
+.connect-tab.selected{background:#29213f;border-color:#8c70d3;color:#fff}
+.connect-section-line{display:flex;align-items:center;justify-content:space-between;margin:16px 0 12px}
+.connect-section-line h2{font-size:18px;margin:0}
+.connect-section-line span{font-size:10px;letter-spacing:1px;color:#a2a1b2}
+.connect-people-grid{gap:12px}
+.connect-person{border:1px solid rgba(255,255,255,.08);background:#15151f;border-radius:17px;padding:15px;box-shadow:none}
+.connect-person-action{background:#7257c8;border:0;border-radius:10px;color:#fff;padding:9px 12px;font-weight:750}
+.connect-promo{border:1px solid #38304f;background:#191827;border-radius:16px}
+.connect-shortcuts button{border:1px solid rgba(255,255,255,.08);background:#15151f;border-radius:14px}
+.bottom-nav{background:#101019f2;border-top:1px solid rgba(255,255,255,.09)}
+.bottom-nav button.active{color:#cbbcff}
+@media(max-width:780px){
+ .app-shell{padding:13px 13px 100px}
+ .topbar{height:55px}
+ .reference-hero{min-height:174px;padding:19px}
+ .reference-hero-art{min-width:94px;gap:4px}
+ .reference-hero-art span{width:43px;height:43px;font-size:22px;border-radius:14px}
+ .reference-hero-art span:last-child{width:32px;height:32px;font-size:16px}
+ .reference-hero-copy h2{font-size:25px}
+ .connect-screen-head h1{font-size:25px}
+}
+@media(max-width:370px){.reference-hero-art{display:none}}
