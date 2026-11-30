@@ -38,7 +38,7 @@ export default function App() {
   const [profileDraft,setProfileDraft]=useState({display_name:'',bio:'',language:'Hindi',interests:[],avatar_key:'violet-01'}),[savingProfile,setSavingProfile]=useState(false)
   const [editingProfile,setEditingProfile]=useState(false)
   const [call,setCall]=useState(null),[callMuted,setCallMuted]=useState(false),[cameraOff,setCameraOff]=useState(false),[callError,setCallError]=useState('')
-  const callRef=useRef(null),peerConnectionRef=useRef(null),localStreamRef=useRef(null),remoteAudioRef=useRef(null),remoteVideoRef=useRef(null),localVideoRef=useRef(null),pendingIceRef=useRef([]),audioContextRef=useRef(null),ringTimerRef=useRef(null),callChannelRef=useRef(null),callChannelReadyRef=useRef(false)
+  const callRef=useRef(null),peerConnectionRef=useRef(null),localStreamRef=useRef(null),remoteStreamRef=useRef(null),remoteAudioRef=useRef(null),remoteVideoRef=useRef(null),localVideoRef=useRef(null),pendingIceRef=useRef([]),audioContextRef=useRef(null),ringTimerRef=useRef(null),callChannelRef=useRef(null),callChannelReadyRef=useRef(false)
 
   useEffect(()=>{ if(!supabase)return; supabase.auth.getSession().then(({data})=>setSession(data.session)); const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s)); return ()=>subscription.unsubscribe() },[])
   useEffect(()=>{ if(!session){setProfile(null);return} let live=true; (async()=>{const {data,error}=await supabase.from('profiles').select('id,display_name,bio,avatar_key,language,interests,gender,verification_status').eq('id',session.user.id).maybeSingle(); if(error){setNotice(error.message);return} let p=data; if(!p){const display=(session.user.user_metadata?.display_name||session.user.email?.split('@')[0]||'Member').slice(0,40);const r=await supabase.from('profiles').insert({id:session.user.id,display_name:display,gender:session.user.user_metadata?.gender||null}).select('id,display_name,bio,gender,verification_status').single();if(r.error){setNotice(r.error.message);return}p=r.data} if(live)setProfile(p)})();return()=>{live=false}},[session])
@@ -189,12 +189,12 @@ export default function App() {
     return()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('touchstart',unlock);window.removeEventListener('keydown',unlock);stopCallRingtone();if(audioContextRef.current){audioContextRef.current.close().catch(()=>{});audioContextRef.current=null}}
   },[])
   useEffect(()=>{if(call&&(call.status==='incoming'||call.status==='calling'))playCallRingTone();else stopCallRingtone();return()=>stopCallRingtone()},[call?.callId,call?.status])
-  useEffect(()=>{if(call?.mediaType==='video'&&localVideoRef.current&&localStreamRef.current){localVideoRef.current.srcObject=localStreamRef.current;localVideoRef.current.play().catch(()=>{});}},[call?.callId,call?.status]);
+  useEffect(()=>{if(call?.mediaType==='video'){if(localVideoRef.current&&localStreamRef.current){localVideoRef.current.srcObject=localStreamRef.current;localVideoRef.current.play().catch(()=>{});}if(remoteVideoRef.current&&remoteStreamRef.current){remoteVideoRef.current.srcObject=remoteStreamRef.current;remoteVideoRef.current.play().catch(()=>{});}}},[call?.callId,call?.status]);
   function closeCallMedia(){
     stopCallRingtone();
     if(peerConnectionRef.current){peerConnectionRef.current.onicecandidate=null;peerConnectionRef.current.ontrack=null;peerConnectionRef.current.close();peerConnectionRef.current=null}
     if(localStreamRef.current){localStreamRef.current.getTracks().forEach(track=>track.stop());localStreamRef.current=null}
-    if(remoteAudioRef.current)remoteAudioRef.current.srcObject=null;if(remoteVideoRef.current)remoteVideoRef.current.srcObject=null;if(localVideoRef.current)localVideoRef.current.srcObject=null;setCameraOff(false);
+    if(remoteAudioRef.current)remoteAudioRef.current.srcObject=null;if(remoteVideoRef.current)remoteVideoRef.current.srcObject=null;if(localVideoRef.current)localVideoRef.current.srcObject=null;if(remoteStreamRef.current){remoteStreamRef.current.getTracks().forEach(track=>track.stop());remoteStreamRef.current=null;}setCameraOff(false);
     pendingIceRef.current=[];setCallMuted(false);
   }
   async function finishVoiceCall(eventType='end',notifyPeer=true){
@@ -216,7 +216,16 @@ export default function App() {
       }
     };
     pc.ontrack=event=>{
-      const incomingStream=event.streams?.[0]||new MediaStream([event.track]);
+      // Keep one stable remote stream; mobile browsers may deliver audio/video in separate ontrack events.
+      if(!remoteStreamRef.current)remoteStreamRef.current=new MediaStream();
+      if(!remoteStreamRef.current.getTracks().some(track=>track.id===event.track.id))remoteStreamRef.current.addTrack(event.track);
+      if(event.track.kind==='video'&&remoteVideoRef.current){
+        const video=remoteVideoRef.current;
+        video.srcObject=remoteStreamRef.current;
+        video.autoplay=true;video.playsInline=true;video.muted=true;
+        video.play().catch(()=>setCallError('Remote video received. Tap the video to start playback.'));
+        event.track.onunmute=()=>video.play().catch(()=>{});
+      }
       if(event.track.kind==='audio'&&remoteAudioRef.current){
         const audio=remoteAudioRef.current;
         // Keep remote audio isolated from video tracks so mobile browsers select
@@ -238,7 +247,6 @@ export default function App() {
         if(!event.track.muted)playRemoteAudio();
         event.track.onmute=()=>setCallError('The other member microphone is muted or not sending audio.');
       }
-      if(remoteVideoRef.current){remoteVideoRef.current.srcObject=incomingStream;remoteVideoRef.current.play().catch(()=>{});}
     };
     pc.onconnectionstatechange=()=>{
       if(pc.connectionState==='connected'){
