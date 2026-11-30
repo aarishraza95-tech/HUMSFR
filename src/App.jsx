@@ -216,20 +216,29 @@ export default function App() {
       }
     };
     pc.ontrack=event=>{
-      const remoteStream=event.streams?.[0]||new MediaStream([event.track]);
-      if(remoteAudioRef.current){
+      const incomingStream=event.streams?.[0]||new MediaStream([event.track]);
+      if(event.track.kind==='audio'&&remoteAudioRef.current){
         const audio=remoteAudioRef.current;
-        audio.srcObject=remoteStream;
+        // Keep remote audio isolated from video tracks so mobile browsers select
+        // the voice track reliably instead of binding the same mixed stream twice.
+        audio.srcObject=new MediaStream([event.track]);
+        audio.autoplay=true;
+        audio.playsInline=true;
         audio.muted=false;
         audio.volume=1;
-        const playRemoteAudio=()=>audio.play().catch(()=>setCallError('Remote audio is ready. Tap the speaker button to start sound.'));
-        if(event.track.kind==='audio'){
-          event.track.enabled=true;
-          event.track.onunmute=playRemoteAudio;
-          if(!event.track.muted)playRemoteAudio();
-        }
+        event.track.enabled=true;
+        const playRemoteAudio=()=>{
+          audio.muted=false;
+          audio.volume=1;
+          audio.play().then(()=>setCallError('')).catch(()=>{
+            setCallError('Mic audio received. Press Play on the audio player below or tap Enable speaker.');
+          });
+        };
+        event.track.onunmute=playRemoteAudio;
+        if(!event.track.muted)playRemoteAudio();
+        event.track.onmute=()=>setCallError('The other member microphone is muted or not sending audio.');
       }
-      if(remoteVideoRef.current){remoteVideoRef.current.srcObject=remoteStream;remoteVideoRef.current.play().catch(()=>{});}
+      if(remoteVideoRef.current){remoteVideoRef.current.srcObject=incomingStream;remoteVideoRef.current.play().catch(()=>{});}
     };
     pc.onconnectionstatechange=()=>{
       if(pc.connectionState==='connected'){
@@ -440,7 +449,7 @@ export default function App() {
     <div style={{fontSize:42,marginBottom:8}}>{call.mediaType==='video'?'📹':'📞'}</div>
     <h3>{call.status==='incoming'?'Incoming '+(call.mediaType==='video'?'video':'voice')+' call':call.status==='calling'?'Calling…':call.status==='connected'?(call.mediaType==='video'?'Video':'Voice')+' call connected':'Connecting call…'}</h3>
     <p>{call.peerName}</p>
-    {call.mediaType==='video'&&<div style={{display:'grid',gap:8}}><video ref={remoteVideoRef} autoPlay playsInline style={{width:'100%',maxHeight:300,background:'#111',borderRadius:14,objectFit:'cover'}}/><video ref={localVideoRef} autoPlay muted playsInline style={{width:112,height:150,justifySelf:'end',background:'#111',borderRadius:12,objectFit:'cover'}}/></div>}<audio key={call.callId} ref={remoteAudioRef} autoPlay playsInline muted={false} style={{display:'none'}}/>
+    {call.mediaType==='video'&&<div style={{display:'grid',gap:8}}><video ref={remoteVideoRef} autoPlay playsInline style={{width:'100%',maxHeight:300,background:'#111',borderRadius:14,objectFit:'cover'}}/><video ref={localVideoRef} autoPlay muted playsInline style={{width:112,height:150,justifySelf:'end',background:'#111',borderRadius:12,objectFit:'cover'}}/></div>}<audio key={call.callId} ref={remoteAudioRef} autoPlay playsInline controls muted={false} preload="auto" style={{display:'block',width:'100%',maxWidth:280,height:42,margin:'8px auto',borderRadius:10}}/>
     {call.mediaType==='audio'&&<button type="button" className="join" style={{margin:'8px auto'}} onClick={()=>{const audio=remoteAudioRef.current;if(audio){audio.muted=false;audio.volume=1;audio.play().catch(()=>setCallError('Audio playback was blocked by the browser. Check media permission and tap again.'));}}}>🔊 Enable speaker</button>}
     {callError&&<p className="notice">{callError}</p>}
     {call.status==='incoming'?<div style={{display:'flex',gap:12,justifyContent:'center',marginTop:18}}>
