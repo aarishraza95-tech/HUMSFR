@@ -348,8 +348,12 @@ export default function App() {
   <main className="main">{notice&&<div className="notice-bar"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={16}/></button></div>}
   {tab==='home'&&<section className="frnd-home connect-screen">
     <div className="connect-screen-head">
-      <div><span className="home-kicker">HUMSFR</span><h1>Connect</h1><p>Meet people who match your vibe</p></div>
-      <button className="coin-pill" onClick={()=>setTab('wallet')}><Coins size={15}/> {walletBalance.toLocaleString('en-IN')}</button>
+      <div><span className="home-kicker">HUMSFR</span><h1>Find your people ✨</h1><p>Connect • Talk • Make Friends</p></div>
+      <button className="coin-pill" onClick={()=>setTab('wallet')}><Coins size={15}/> {walletBalance.toLocaleString('en-IN')} coins</button>
+    </div>
+    <div className="reference-hero">
+      <div className="reference-hero-copy"><span>YOUR NEXT CONVERSATION STARTS HERE</span><h2>Meet new people.<br/>Make meaningful connections.</h2><p>Discover people, start a chat and find your circle.</p><button onClick={()=>{setTab('discover');setFriendView('discover')}}>Explore people <span>→</span></button></div>
+      <div className="reference-hero-art" aria-hidden="true"><span>👩🏻</span><span>👨🏽</span><span>💜</span></div>
     </div>
     {profile?.gender==='male'&&<div onClick={()=>setTab('wallet')} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setTab('wallet')}}} style={{margin:'16px 0',padding:'18px 20px',borderRadius:18,border:'1px solid #f5b94288',background:'linear-gradient(115deg,#3a2350,#211b3c 65%,#473018)',display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,cursor:'pointer',boxShadow:'0 10px 28px #0003'}}>
       <div><span style={{display:'inline-block',fontSize:11,fontWeight:900,letterSpacing:1.2,color:'#ffd36b',marginBottom:7}}>🎉 BOYS · FIRST RECHARGE OFFER</span><div style={{fontSize:25,fontWeight:950,color:'#fff',lineHeight:1.1}}>₹9 = 25 COINS</div><div style={{fontSize:13,fontWeight:700,color:'#f5e7c5',marginTop:6}}>Special one-time offer on your first recharge only</div></div>
@@ -444,7 +448,7 @@ export default function App() {
     {ownerPinState==='unlocked'&&<div className="card" style={{marginTop:14}}><h3>Revenue status</h3><p className="muted">{adminStats?.revenue_note||'Revenue will show here after verified payment gateway integration.'}</p><p className="muted">Test/demo coin activity is not counted as real income. Active-now tracking will be added after reliable online-presence tracking is enabled.</p></div>}
   </section>}
   {tab==='settings'&&<section><div className="welcome"><div><h1>Settings & <span className="gradient">safety.</span></h1><p>Your account, your boundaries.</p></div></div><div className="card"><h3>Safety centre</h3><p className="muted">No images, videos, phone numbers, emails, social IDs, government IDs, addresses or payment details are allowed in profiles or messages.</p><button className="link" onClick={()=>supabase.auth.signOut()}>Log out →</button></div></section>}
-  </main></div><nav className="bottom-nav">{nav.slice(0,5).map(([id,label,Icon])=><button key={id} className={tab===id?'active':''} onClick={()=>{setTab(id);setActive(null)}}><Icon size={20}/><span>{label}</span></button>)}</nav>
+  </main></div><nav className="bottom-nav">{[['home','Home',Home],['messages','Chats',MessageCircle],['wallet','Wallet',Wallet],['gifts','Gifts',Gift],['profile','Profile',UserRound]].map(([id,label,Icon])=><button key={id} className={tab===id?'active':''} onClick={()=>{setTab(id);setActive(null)}}><Icon size={20}/><span>{label}</span></button>)}</nav>
   {call&&<div className="modal-backdrop"><div className="modal" style={{maxWidth:390,textAlign:'center'}}>
     <div style={{fontSize:42,marginBottom:8}}>{call.mediaType==='video'?'📹':'📞'}</div>
     <h3>{call.status==='incoming'?'Incoming '+(call.mediaType==='video'?'video':'voice')+' call':call.status==='calling'?'Calling…':call.status==='connected'?(call.mediaType==='video'?'Video':'Voice')+' call connected':'Connecting call…'}</h3>
