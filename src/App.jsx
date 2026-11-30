@@ -289,6 +289,11 @@ export default function App() {
   async function handleCallSignal(signal){
     if(signal.event_type==='offer'){
       if(callRef.current)return;
+      // Ignore expired offers and calls that already ended or were declined.
+      if(!signal.created_at||Date.now()-new Date(signal.created_at).getTime()>45000)return;
+      const {data:terminal,error:terminalError}=await supabase.from('humsfr_call_signals').select('id').eq('call_id',signal.call_id).in('event_type',['end','decline']).limit(1).maybeSingle();
+      if(terminalError){setCallError('Could not verify call status. Please retry.');return}
+      if(terminal)return;
       const {data:peer}=await supabase.from('profiles').select('id,display_name,gender').eq('id',signal.sender_id).maybeSingle();
       if(!canCommunicateWith(peer?.gender)){setCallError('');return}
       const incoming={callId:signal.call_id,conversationId:signal.conversation_id,peerId:signal.sender_id,peerName:peer?.display_name||'HUMSFR member',status:'incoming',role:'receiver',offer:signal.payload?.description,mediaType:signal.payload?.mediaType==='video'?'video':'audio'};
